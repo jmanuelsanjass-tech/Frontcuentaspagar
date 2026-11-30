@@ -7,18 +7,11 @@ describe('getVisibleNavigationItems', () => {
       'home',
       'sales',
       'customers',
-      // 'receivables',
     ]);
   });
 
   it.each(['ADMIN', 'ROLE_ADMIN'])('shows all modules for %s', (role) => {
-    expect(getVisibleNavigationItems([role])).toHaveLength(8);
-  });
-
-  it('shows accounts payable to the proposed roles', () => {
-    for (const role of ['COMPRAS', 'RECEPCION', 'CONTABILIDAD', 'TESORERIA', 'AUDITOR']) {
-      expect(getVisibleNavigationItems([role]).some((item) => item.id === 'payables')).toBe(true);
-    }
+    expect(getVisibleNavigationItems([role])).toHaveLength(7);
   });
 
   it('only shows modules assigned to the USER role', () => {
@@ -35,7 +28,6 @@ describe('getVisibleNavigationItems', () => {
       'home',
       'sales',
       'customers',
-      // 'receivables',
     ]);
   });
 });

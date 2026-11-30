@@ -7,6 +7,8 @@ export interface VentaDetalle {
   importe: number;
 }
 
+export type MetodoPagoVenta = 'Pesos' | 'Tarjeta de Credito';
+
 export interface Venta {
   ventaId: number;
   clienteId: number;
@@ -17,7 +19,7 @@ export interface Venta {
   total: number;
   montoRecibido: number;
   montoSobrante: number;
-  tipoMoneda: string;
+  tipoMoneda: MetodoPagoVenta;
   bancoCorto: string | null;
   estado: string | null;
   usuarioAuditoria: string | null;
@@ -38,7 +40,7 @@ export interface VentaRequest {
   iva: number;
   montoRecibido: number;
   montoSobrante: number; // <-- ¡ESTE ERA EL QUE FALTABA!
-  tipoMoneda: string;
+  tipoMoneda: MetodoPagoVenta;
   bancoCorto: string | null;
   estado: string;
   detalles: VentaDetalleRequest[];

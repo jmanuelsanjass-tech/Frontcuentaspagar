@@ -1,7 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { concatMap, from, switchMap, toArray } from 'rxjs';
 import { Proveedor } from '../models/proveedor.model';
+import { ProveedorAlmacenService } from '../services/proveedor-almacen.service';
 import { ProveedorService } from '../services/proveedor.service';
 
 @Component({
@@ -15,8 +17,12 @@ import { ProveedorService } from '../services/proveedor.service';
           <h1>Gestión de proveedores</h1>
         </div>
         <div class="header-actions">
-          <a routerLink="/ventas" class="button button-secondary">Ventas</a>
+
           <a routerLink="/proveedores/nuevo" class="button button-primary">+ Nuevo proveedor</a>
+          <a routerLink="/proveedores/almacenes" class="button button-secondary">Almacenes y existencias</a>
+          <a routerLink="/proveedores/relaciones-almacenes" class="button button-secondary">Proveedores por almacén</a>
+          <a routerLink="/proveedores/compras" class="button button-secondary">Compras</a>
+
         </div>
       </header>
 
@@ -348,6 +354,7 @@ import { ProveedorService } from '../services/proveedor.service';
 })
 export class ProveedorListComponent implements OnInit {
   private readonly service = inject(ProveedorService);
+  private readonly proveedorAlmacenService = inject(ProveedorAlmacenService);
 
   readonly proveedores = signal<Proveedor[]>([]);
   readonly cargando = signal(true);
@@ -429,7 +436,13 @@ export class ProveedorListComponent implements OnInit {
 
     this.eliminandoId.set(id);
     this.errorAccion.set(null);
-    this.service.eliminar(id).subscribe({
+    this.proveedorAlmacenService.listar(id).pipe(
+      switchMap((relaciones) => from(relaciones).pipe(
+        concatMap((relacion) => this.proveedorAlmacenService.eliminar(relacion.idProveedorAlmacen)),
+        toArray(),
+        switchMap(() => this.service.eliminar(id)),
+      )),
+    ).subscribe({
       next: () => {
         this.proveedores.update((proveedores) => proveedores.filter((item) => item.idProveedor !== id));
         if (this.detalle()?.idProveedor === id) {
@@ -445,7 +458,9 @@ export class ProveedorListComponent implements OnInit {
             ? 'No fue posible conectar con el servidor para eliminar el proveedor.'
             : response.status === 404
               ? 'El proveedor no se encontró en el servidor y no pudo eliminarse.'
-              : `No fue posible eliminar el proveedor (HTTP ${response.status}).`,
+              : response.status === 409 || response.status === 500
+                ? 'No se pudo eliminar el proveedor. Se quitaron sus relaciones con almacenes; puede tener otras compras o registros asociados.'
+                : `No fue posible eliminar el proveedor (HTTP ${response.status}).`,
         );
         this.eliminandoId.set(null);
       },

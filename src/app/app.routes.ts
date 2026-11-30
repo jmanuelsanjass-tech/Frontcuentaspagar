@@ -44,6 +44,33 @@ export const routes: Routes = [
   },
 
   {
+    path: 'proveedores/almacenes',
+    canActivate: [AuthGuard],
+    data: { navigationItemId: 'suppliers' },
+    loadComponent: () =>
+      import('./almacenes.component')
+        .then(m => m.AlmacenesComponent)
+  },
+
+  {
+    path: 'proveedores/relaciones-almacenes',
+    canActivate: [AuthGuard],
+    data: { navigationItemId: 'suppliers' },
+    loadComponent: () =>
+      import('./proveedores/proveedor-almacenes.component')
+        .then(m => m.ProveedorAlmacenesComponent)
+  },
+
+  {
+    path: 'proveedores/compras',
+    canActivate: [AuthGuard],
+    data: { navigationItemId: 'suppliers' },
+    loadComponent: () =>
+      import('./proveedores/compras.component')
+        .then(m => m.ComprasComponent)
+  },
+
+  {
     path: 'proveedores/nuevo',
     canActivate: [AuthGuard],
     data: { navigationItemId: 'suppliers' },
@@ -67,6 +94,15 @@ export const routes: Routes = [
   },
 
   {
+    path: 'productos/variantes',
+    canActivate: [AuthGuard],
+    data: { navigationItemId: 'products' },
+    loadComponent: () =>
+      import('./productos-variantes.component')
+        .then(m => m.ProductosVariantesComponent)
+  },
+
+  {
     path: 'clientes',
     canActivate: [AuthGuard],
     data: { navigationItemId: 'customers' },
@@ -84,40 +120,85 @@ export const routes: Routes = [
         .then(m => m.UsuariosComponent)
   },
 
-  
   /* ===== CONTABILIDAD ===== */
 
-  // {
-  //   path: 'contabilidad',
-  //   canActivate: [AuthGuard],
-  //   data: { navigationItemId: 'accounting' },
-  //   children: [
+ {
+   path: 'contabilidad',
+   canActivate: [AuthGuard],
+   data: { navigationItemId: 'accounting' },
+   children: [
 
-  //     {
-  //       path: '',
-  //       loadComponent: () =>
-  //         import('./contabilidad/contabilidad.component')
-  //           .then(m => m.ContabilidadComponent)
-  //     },
+     {
+         path: '',
+         loadComponent: () =>
+           import('./contabilidad/contabilidad.component')
+             .then(m => m.ContabilidadComponent)
+       },
 
-  //     {
-  //       path: 'cuentas-por-cobrar',
-  //       canActivate: [AuthGuard],
-  //       loadComponent: () =>
-  //         import('./cuentas-por-cobrar/cuentas-por-cobrar.component')
-  //           .then(m => m.CuentasPorCobrarComponent)
-  //     },
+     {
+       path: 'cuentas-por-cobrar',
+       loadComponent: () =>
+         import('./cuentas-por-cobrar/cuentas-por-cobrar.component')
+           .then(m => m.CuentasPorCobrarComponent)
+     },
 
-  //     {
-  //       path: 'cuentas-por-pagar',
-  //       canActivate: [AuthGuard],
-  //       loadComponent: () =>
-  //         import('./cuentas-por-pagar/cuentas-por-pagar.component')
-  //           .then(m => m.CuentasPorPagarComponent)
-  //     }
+     {
+       path: 'cuentas-por-pagar',
+       loadComponent: () =>
+         import('./cuentas-por-pagar/cuentas-por-pagar.component')
+           .then(m => m.CuentasPorPagarComponent)
+     },
 
-  //   ]
-  // },
+     {
+       path: 'facturas-proveedor',
+       canActivate: [AuthGuard],
+       loadComponent: () =>
+         import('./facturas-proveedor.component')
+           .then(m => m.FacturasProveedorComponent)
+     },
+
+     {
+       path: 'ordenes-compra',
+       canActivate: [AuthGuard],
+       loadComponent: () =>
+         import('./ordenes-compra.component')
+           .then(m => m.OrdenesCompraComponent)
+     },
+
+     {
+       path: 'recepciones-mercancia',
+       canActivate: [AuthGuard],
+       loadComponent: () =>
+         import('./recepciones-mercancia.component')
+           .then(m => m.RecepcionesMercanciaComponent)
+     },
+
+     {
+       path: 'pagos',
+       canActivate: [AuthGuard],
+       loadComponent: () =>
+         import('./pagos-proveedor.component')
+           .then(m => m.PagosProveedorComponent)
+     },
+
+    {
+      path: 'politicas-aprobacion',
+      canActivate: [AuthGuard],
+      loadComponent: () =>
+        import('./politicas-aprobacion.component')
+          .then(m => m.PoliticasAprobacionComponent)
+    },
+
+     ]
+   },
+
+  {
+    path: 'empresas',
+    canActivate: [AuthGuard],
+    loadComponent: () =>
+      import('./empresas.component')
+        .then(m => m.EmpresasComponent)
+  },
 
   {
     path: '**',

@@ -9,8 +9,8 @@ import { getVisibleNavigationItems } from './navigation';
   template: `
     <header class="app-header">
       <a class="brand" routerLink="/" aria-label="Menú principal">
-        <span class="brand-mark" aria-hidden="true">PDV</span>
-        <span>Punto de Venta</span>
+        <span class="brand-mark" aria-hidden="true">ERP</span>
+        <span>Zapatería León</span>
       </a>
       <nav class="main-nav" aria-label="Menú principal">
         @if (auth.isLoggedIn()) {

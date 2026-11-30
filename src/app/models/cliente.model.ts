@@ -11,6 +11,7 @@ export interface Cliente {
   fechaAuditoria: string | null;
   usuarioAuditoria: string | null;
   qrCode: string | null;
+  limiteCredito: number;
 }
 
 export interface ClienteRequest {
@@ -22,4 +23,5 @@ export interface ClienteRequest {
   estado: string;
   historialCompras: string | null;
   qrCode?: string;
+  limiteCredito: number;
 }

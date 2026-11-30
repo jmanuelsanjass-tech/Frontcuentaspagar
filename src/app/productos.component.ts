@@ -1,21 +1,25 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal, WritableSignal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ProductoResponse, ProductoRequest, ProductoService } from './services/producto.service';
-import { ProveedorService } from '../app/services/proveedor.service';
-import { Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { ProductoBusqueda, ProductoBusquedaService } from './services/producto-busqueda.service';
+import { ProveedorService } from './services/proveedor.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 
 // Adaptamos la interfaz al backend
 interface Producto {
   id: number;
+  codigoProducto: string;
   codigoBarras: string;
   nombre: string;
   descripcion: string;
-  categoria: string;
+  marca: string;
   precio: number;
   stock: number;
+  unidadMedida: string;
+  estado: string;
   activo: boolean;
   fechaAlta: string;
 
@@ -45,11 +49,57 @@ interface Producto {
             <p>Administra el inventario, precios y disponibilidad.</p>
           </div>
           <div class="heading-actions">
+            <a routerLink="/productos/variantes" class="button secondary">Variantes y atributos</a>
             <button class="button" type="button" [disabled]="guardando()" (click)="iniciarNuevo()">
               Nuevo producto
             </button>
             <a routerLink="/" class="button secondary">Volver al menú principal</a>
           </div>
+        </div>
+
+        @if (errorBusquedaCatalogo()) { <p class="error search-error" role="alert">{{ errorBusquedaCatalogo() }}</p> }
+        <div class="catalog-search" aria-label="Búsqueda predictiva de productos">
+          <div class="field predictive-field">
+            <label for="buscarCodigoProducto">Código de producto (SKU)</label>
+            <input id="buscarCodigoProducto" [formControl]="busquedaCodigoProducto" type="search"
+              role="combobox" aria-autocomplete="list" aria-controls="sugerencias-codigo-producto"
+              [attr.aria-expanded]="sugerenciasCodigoProductoAbiertas()"
+              placeholder="Escribe un código de producto" autocomplete="off" />
+            @if (sugerenciasCodigoProductoAbiertas()) {
+              <ul id="sugerencias-codigo-producto" class="suggestions" role="listbox" aria-label="Coincidencias por código de producto">
+                @for (producto of sugerenciasCodigoProducto(); track producto.idProducto) {
+                  <li><button type="button" role="option" class="suggestion-option" (click)="seleccionarBusqueda(producto)">
+                    <strong>{{ producto.codigoProducto }}</strong><span>{{ producto.nombre }} · {{ producto.codigoBarras }}</span>
+                  </button></li>
+                } @empty {
+                  @if (!cargandoCodigoProducto()) { <li class="suggestion-empty" role="option" aria-disabled="true">Sin coincidencias para este código.</li> }
+                }
+              </ul>
+            }
+            @if (cargandoCodigoProducto()) { <p class="search-status" role="status">Buscando…</p> }
+          </div>
+
+          <div class="field predictive-field">
+            <label for="buscarCodigoBarras">Código de barras</label>
+            <input id="buscarCodigoBarras" [formControl]="busquedaCodigoBarras" type="search"
+              role="combobox" aria-autocomplete="list" aria-controls="sugerencias-codigo-barras"
+              [attr.aria-expanded]="sugerenciasCodigoBarrasAbiertas()"
+              placeholder="Escribe un código de barras" autocomplete="off" />
+            @if (sugerenciasCodigoBarrasAbiertas()) {
+              <ul id="sugerencias-codigo-barras" class="suggestions" role="listbox" aria-label="Coincidencias por código de barras">
+                @for (producto of sugerenciasCodigoBarras(); track producto.idProducto) {
+                  <li><button type="button" role="option" class="suggestion-option" (click)="seleccionarBusqueda(producto)">
+                    <strong>{{ producto.codigoBarras }}</strong><span>{{ producto.nombre }} · SKU {{ producto.codigoProducto }}</span>
+                  </button></li>
+                } @empty {
+                  @if (!cargandoCodigoBarras()) { <li class="suggestion-empty" role="option" aria-disabled="true">Sin coincidencias para este código.</li> }
+                }
+              </ul>
+            }
+            @if (cargandoCodigoBarras()) { <p class="search-status" role="status">Buscando…</p> }
+          </div>
+          <button type="button" class="button secondary clear-search" (click)="limpiarBusqueda()"
+            [disabled]="!busquedaCodigoProducto.value && !busquedaCodigoBarras.value">Limpiar búsqueda</button>
         </div>
 
         @if (creando() || editandoId() !== null) {
@@ -65,81 +115,44 @@ interface Producto {
             </div>
 
             <div class="edit-fields">
-              <!-- NUEVO CAMPO DE CÓDIGO DE BARRAS -->
+              <div class="field">
+                <label for="codigoProducto">Código de producto</label>
+                <input id="codigoProducto" formControlName="codigoProducto" maxlength="50" placeholder="Si se deja vacío, se usará el código de barras" />
+              </div>
+
               <div class="field">
                 <label for="codigoBarras">Código de barras <span aria-hidden="true">*</span></label>
-                <input id="codigoBarras" formControlName="codigoBarras" required maxlength="13" placeholder="Ej. 7501234567890" />
+                <input id="codigoBarras" formControlName="codigoBarras" required maxlength="20" placeholder="Ej. 7501234567890" />
               </div>
 
               <div class="field">
                 <label for="nombre">Nombre <span aria-hidden="true">*</span></label>
-                <input id="nombre" formControlName="nombre" required />
+                <input id="nombre" formControlName="nombre" maxlength="150" required />
               </div>
 
               <div class="field">
-                <label for="categoria">Categoría <span aria-hidden="true">*</span></label>
-                <select id="categoria" formControlName="categoria" required>
-                  <option value="" disabled>Selecciona una categoría</option>
-                  <option value="Abarrotes secos y enlatados">Abarrotes secos y enlatados</option>
-                  <option value="Refrigerados y lácteos">Refrigerados y lácteos</option>
-                  <option value="Frutas, verduras y panadería">Frutas, verduras y panadería</option>
-                  <option value="Bebidas y botanas">Bebidas y botanas</option>
-                  <option value="Limpieza e higiene personal">Limpieza e higiene personal</option>
+                <label for="marca">Marca</label>
+                <input id="marca" formControlName="marca" maxlength="100" />
+              </div>
+
+              <div class="field provider-field">
+                <label for="proveedor">Proveedor</label>
+                <select id="proveedor" formControlName="idProveedor">
+                  <option [ngValue]="null">Sin proveedor</option>
+                  @for (proveedor of proveedores(); track proveedor.idProveedor) {
+                    <option [ngValue]="proveedor.idProveedor">{{ proveedor.nombre }}</option>
+                  }
                 </select>
               </div>
 
-
-              <div class="field provider-field">
-
-            <label for="proveedor">
-              Proveedor
-              <span aria-hidden="true">*</span>
-            </label>
-
-            <input
-              id="proveedor"
-              type="text"
-              formControlName="proveedorNombre"
-              placeholder="Buscar proveedor..."
-              autocomplete="off"
-              (input)="buscarProveedor($event)"
-            />
-
-            @if (mostrarProveedores()) {
-
-              <div class="provider-results">
-
-                @for (
-                  proveedor of proveedores();
-                  track proveedor.idProveedor
-                ) {
-
-                  <button
-                    type="button"
-                    class="provider-item"
-                    (click)="seleccionarProveedor(proveedor)">
-
-                    <strong>
-                      {{ proveedor.nombre }}
-                    </strong>
-
-                    <small>
-                      {{ proveedor.telefono }}
-                    </small>
-
-                  </button>
-
-                }
-
+              <div class="field">
+                <label for="unidadMedida">Unidad de medida <span aria-hidden="true">*</span></label>
+                <input id="unidadMedida" formControlName="unidadMedida" maxlength="20" required placeholder="Ej. PIEZA, KG, LITRO" />
               </div>
-
-            }
-
-          </div>
 
               <div class="field">
                 <label for="precio">Precio <span aria-hidden="true">*</span></label>
-                <input id="precio" type="number" min="0" step="0.01" formControlName="precio" required />
+                <input id="precio" type="number" min="0.01" step="0.01" formControlName="precio" required />
               </div>
 
               <div class="field">
@@ -152,10 +165,18 @@ interface Producto {
                 <textarea id="descripcion" rows="4" formControlName="descripcion"></textarea>
               </div>
 
+              <div class="field">
+                <label for="estado">Estado</label>
+                <select id="estado" formControlName="estado" (change)="sincronizarActivoDesdeEstado()">
+                  <option value="activo">Activo</option>
+                  <option value="inactivo">Inactivo</option>
+                </select>
+              </div>
+
               <div class="field checkbox-field">
                 <label for="activo">
-                  <input id="activo" type="checkbox" formControlName="activo" />
-                  Producto activo
+                  <input id="activo" type="checkbox" formControlName="activo" (change)="sincronizarEstadoDesdeActivo()" />
+                  Activo para operaciones
                 </label>
               </div>
             </div>
@@ -177,25 +198,30 @@ interface Producto {
 
         @if (productos().length === 0) {
           <p class="status">No hay productos registrados o cargando...</p>
+        } @else if (catalogoVisible().length === 0) {
+          <p class="status">No se encontraron productos con esos códigos.</p>
         } @else {
           <div class="table-scroll" role="region" aria-label="Grid de productos" tabindex="0">
             <table>
               <thead>
                 <tr>
                   <th scope="col">Acciones</th>
-                  <th scope="col">Código de barras</th> <!-- NUEVA COLUMNA -->
+                  <th scope="col">Código producto</th>
+                  <th scope="col">Código de barras</th>
                   <th scope="col">ID</th>
                   <th scope="col">Nombre</th>
-                  <th scope="col">Categoría</th>
+                  <th scope="col">Marca</th>
                   <th scope="col">Descripción</th>
                   <th scope="col">Precio</th>
                   <th scope="col">Stock</th>
+                  <th scope="col">Unidad</th>
                   <th scope="col">Estado</th>
+                  <th scope="col">Activo</th>
                   <th scope="col">Fecha de alta</th>
                 </tr>
               </thead>
               <tbody>
-                @for (producto of productos(); track producto.id) {
+                @for (producto of catalogoVisible(); track producto.id) {
                   <tr>
                     <td>
                       <button
@@ -208,18 +234,21 @@ interface Producto {
                         Editar
                       </button>
                     </td>
-                    <td>{{ producto.codigoBarras }}</td> <!-- NUEVO DATO -->
+                    <td>{{ producto.codigoProducto }}</td>
+                    <td>{{ producto.codigoBarras }}</td>
                     <td>{{ producto.id }}</td>
                     <td>{{ producto.nombre }}</td>
-                    <td>{{ producto.categoria }}</td>
+                    <td>{{ producto.marca || '—' }}</td>
                     <td>{{ producto.descripcion || '—' }}</td>
                     <td>{{ producto.precio | currency:'MXN':'symbol-narrow':'1.2-2' }}</td>
                     <td>{{ producto.stock }}</td>
+                    <td>{{ producto.unidadMedida }}</td>
                     <td>
-                      <span class="status-pill" [class.inactive]="!producto.activo">
-                        {{ producto.activo ? 'Activo' : 'Inactivo' }}
+                      <span class="status-pill" [class.inactive]="producto.estado !== 'activo'">
+                        {{ producto.estado }}
                       </span>
                     </td>
+                    <td>{{ producto.activo ? 'Sí' : 'No' }}</td>
                     <td>{{ producto.fechaAlta }}</td>
                   </tr>
                 }
@@ -241,6 +270,16 @@ interface Producto {
     .section-heading p { margin-top: 4px; font-size: 14px; }
     h2 { margin: 0; font-size: 19px; }
     .heading-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .catalog-search { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) auto; align-items:end; gap:14px; padding:18px 24px; border-bottom:1px solid #dbe4f0; background:#f8fafc; }
+    .predictive-field { position:relative; }
+    .suggestions { position:absolute; top:calc(100% + 2px); left:0; right:0; z-index:20; max-height:260px; overflow:auto; margin:0; padding:4px; border:1px solid #c5d0df; border-radius:6px; background:#fff; box-shadow:0 8px 18px rgb(23 43 77 / 12%); list-style:none; }
+    .suggestion-option { display:grid; width:100%; gap:4px; padding:10px; border:0; border-radius:4px; color:#172b4d; background:#fff; text-align:left; font:inherit; cursor:pointer; }
+    .suggestion-option:hover,.suggestion-option:focus-visible { background:#eaf1ff; }
+    .suggestion-option span,.suggestion-empty,.search-status { color:#52637a; font-size:12px; }
+    .suggestion-empty { padding:10px; }
+    .search-status { margin:5px 0 0; }
+    .search-error { margin:12px 24px 0; }
+    .clear-search { white-space:nowrap; }
     .button { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; padding: 0 16px; border: 0; border-radius: 4px; color: #fff; background: #1d4ed8; font-weight: 650; text-decoration: none; cursor: pointer; }
     .button.secondary { color: #172b4d; background: #eaf1ff; }
     .button:disabled { cursor: not-allowed; opacity: 0.65; }
@@ -273,6 +312,7 @@ interface Producto {
     .status-pill { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; background: #eaf1ff; color: #1d4ed8; font-size: 12px; font-weight: 700; }
     .status-pill.inactive { background: #f3f5f3; color: #5d665f; }
     .status { padding: 24px; }
+    @media (max-width: 760px) { .catalog-search { grid-template-columns:1fr; padding:18px; } .clear-search { justify-self:start; } }
     @media (max-width: 640px) { .section-heading { flex-direction: column; align-items: flex-start; padding: 18px; } .edit-fields { grid-template-columns: 1fr; } }
   .provider-field {
   position: relative;
@@ -311,43 +351,59 @@ interface Producto {
 export class ProductosComponent implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
   private readonly productoService = inject(ProductoService);
+  private readonly productoBusquedaService = inject(ProductoBusquedaService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly productos = signal<Producto[]>([]);
+  protected readonly catalogoVisible = computed(() => {
+    const codigoProducto = this.filtroCodigoProducto().toLowerCase();
+    const codigoBarras = this.filtroCodigoBarras().toLowerCase();
+    return this.productos().filter((producto) =>
+      (!codigoProducto || producto.codigoProducto.toLowerCase().includes(codigoProducto)) &&
+      (!codigoBarras || producto.codigoBarras.toLowerCase().includes(codigoBarras)),
+    );
+  });
   protected readonly editandoId = signal<number | null>(null);
   protected readonly creando = signal(false);
   protected readonly guardando = signal(false);
   protected readonly errorEdicion = signal('');
   protected readonly proveedores = signal<ProveedorBusqueda[]>([]);
-  protected readonly mostrarProveedores = signal(false);
-  private readonly proveedorSearch$ =
-  new Subject<string>();
+  protected readonly sugerenciasCodigoProducto = signal<ProductoBusqueda[]>([]);
+  protected readonly sugerenciasCodigoBarras = signal<ProductoBusqueda[]>([]);
+  protected readonly sugerenciasCodigoProductoAbiertas = signal(false);
+  protected readonly sugerenciasCodigoBarrasAbiertas = signal(false);
+  protected readonly cargandoCodigoProducto = signal(false);
+  protected readonly cargandoCodigoBarras = signal(false);
+  protected readonly errorBusquedaCatalogo = signal('');
+  private readonly filtroCodigoProducto = signal('');
+  private readonly filtroCodigoBarras = signal('');
+  protected readonly busquedaCodigoProducto = new FormControl('', { nonNullable: true });
+  protected readonly busquedaCodigoBarras = new FormControl('', { nonNullable: true });
   private readonly proveedorService = inject(ProveedorService);
 
 protected readonly form = this.formBuilder.group({
 
+  codigoProducto: ['', [Validators.maxLength(50)]],
+
   codigoBarras: [
     '',
-    [Validators.required, Validators.maxLength(13)]
+    [Validators.required, Validators.maxLength(20)]
   ],
 
   nombre: [
     '',
-    [Validators.required, Validators.maxLength(120)]
+    [Validators.required, Validators.maxLength(150)]
   ],
 
   descripcion: [
-    '',
-    [Validators.maxLength(250)]
+    ''
   ],
 
-  categoria: [
-    '',
-    [Validators.required]
-  ],
+  marca: ['', Validators.maxLength(100)],
 
   precio: [
-    0,
-    [Validators.required, Validators.min(0)]
+    0.01,
+    [Validators.required, Validators.min(0.01)]
   ],
 
   stock: [
@@ -355,11 +411,9 @@ protected readonly form = this.formBuilder.group({
     [Validators.required, Validators.min(0)]
   ],
 
-idProveedor: [null as number | null, Validators.required],
-
-  proveedorNombre: [
-    ''
-  ],
+  unidadMedida: ['PIEZA', [Validators.required, Validators.maxLength(20)]],
+  idProveedor: [null as number | null],
+  estado: ['activo', Validators.required],
 
   activo: [true]
 
@@ -369,60 +423,100 @@ idProveedor: [null as number | null, Validators.required],
   ngOnInit(): void {
 
   this.cargarProductos();
-
-  this.proveedorSearch$
-    .pipe(
-      debounceTime(300),
-      distinctUntilChanged()
-    )
-    .subscribe(texto => {
-
-      if (texto.length < 2) {
-
-        this.proveedores.set([]);
-        this.mostrarProveedores.set(false);
-
-        return;
-      }
-
-      this.proveedorService
-        .buscarPredictivo(texto)
-        .subscribe({
-
-         next: (proveedores: ProveedorBusqueda[]) => {
-
-            this.proveedores.set(proveedores);
-
-            this.mostrarProveedores.set(
-              proveedores.length > 0
-            );
-          },
-
-          error: (err: unknown) => {
-
-            console.error(err);
-
-            this.proveedores.set([]);
-            this.mostrarProveedores.set(false);
-          }
-
-        });
-
-    });
+  this.configurarBusquedaPredictiva(
+    this.busquedaCodigoProducto,
+    this.sugerenciasCodigoProducto,
+    this.sugerenciasCodigoProductoAbiertas,
+    this.cargandoCodigoProducto,
+    (termino) => this.filtroCodigoProducto.set(termino),
+  );
+  this.configurarBusquedaPredictiva(
+    this.busquedaCodigoBarras,
+    this.sugerenciasCodigoBarras,
+    this.sugerenciasCodigoBarrasAbiertas,
+    this.cargandoCodigoBarras,
+    (termino) => this.filtroCodigoBarras.set(termino),
+  );
+  this.proveedorService.listar().subscribe({
+    next: (items) => this.proveedores.set(items),
+    error: () => this.errorEdicion.set('No se pudieron cargar los proveedores.'),
+  });
 
 }
+
+  seleccionarBusqueda(producto: ProductoBusqueda): void {
+    const codigoProducto = producto.codigoProducto ?? '';
+    this.busquedaCodigoProducto.setValue(codigoProducto, { emitEvent: false });
+    this.busquedaCodigoBarras.setValue(producto.codigoBarras, { emitEvent: false });
+    this.filtroCodigoProducto.set(codigoProducto);
+    this.filtroCodigoBarras.set(producto.codigoBarras);
+    this.sugerenciasCodigoProducto.set([]);
+    this.sugerenciasCodigoBarras.set([]);
+    this.sugerenciasCodigoProductoAbiertas.set(false);
+    this.sugerenciasCodigoBarrasAbiertas.set(false);
+    this.errorBusquedaCatalogo.set('');
+  }
+
+  limpiarBusqueda(): void {
+    this.busquedaCodigoProducto.setValue('', { emitEvent: false });
+    this.busquedaCodigoBarras.setValue('', { emitEvent: false });
+    this.filtroCodigoProducto.set('');
+    this.filtroCodigoBarras.set('');
+    this.sugerenciasCodigoProducto.set([]);
+    this.sugerenciasCodigoBarras.set([]);
+    this.sugerenciasCodigoProductoAbiertas.set(false);
+    this.sugerenciasCodigoBarrasAbiertas.set(false);
+    this.errorBusquedaCatalogo.set('');
+  }
+
+  private configurarBusquedaPredictiva(
+    control: FormControl<string>,
+    resultados: WritableSignal<ProductoBusqueda[]>,
+    abiertas: WritableSignal<boolean>,
+    cargando: WritableSignal<boolean>,
+    actualizarFiltro: (termino: string) => void,
+  ): void {
+    control.valueChanges.pipe(
+      map((termino) => termino.trim()),
+      tap((termino) => {
+        actualizarFiltro(termino);
+        resultados.set([]);
+        this.errorBusquedaCatalogo.set('');
+        cargando.set(termino.length >= 2);
+        abiertas.set(termino.length >= 2);
+      }),
+      debounceTime(250),
+      distinctUntilChanged(),
+      switchMap((termino) => {
+        if (termino.length < 2) return of([]);
+        return this.productoBusquedaService.buscar(termino).pipe(
+          catchError(() => {
+            this.errorBusquedaCatalogo.set('No fue posible buscar por código de producto o de barras.');
+            return of([]);
+          }),
+        );
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((productos) => {
+      resultados.set(productos);
+      cargando.set(false);
+      abiertas.set(control.value.trim().length >= 2);
+    });
+  }
 
 
   iniciarNuevo(): void {
    this.form.reset({
+  codigoProducto: '',
   codigoBarras: '',
   nombre: '',
   descripcion: '',
-  categoria: '',
-  precio: 0,
+  marca: '',
+  precio: 0.01,
   stock: 0,
+  unidadMedida: 'PIEZA',
   idProveedor: null,
-  proveedorNombre: '',
+  estado: 'activo',
   activo: true,
 });
     this.errorEdicion.set('');
@@ -433,15 +527,17 @@ idProveedor: [null as number | null, Validators.required],
   iniciarEdicion(producto: Producto): void {
     this.creando.set(false);
     this.form.patchValue({
+      codigoProducto: producto.codigoProducto,
       codigoBarras: producto.codigoBarras,
       nombre: producto.nombre,
       descripcion: producto.descripcion,
-      categoria: producto.categoria,
+      marca: producto.marca,
       precio: producto.precio,
       stock: producto.stock,
+      unidadMedida: producto.unidadMedida,
+      estado: producto.estado,
       activo: producto.activo,
       idProveedor: producto.idProveedor,
-      proveedorNombre: producto.nombreProveedor,
     });
     this.errorEdicion.set('');
     this.editandoId.set(producto.id);
@@ -454,32 +550,13 @@ idProveedor: [null as number | null, Validators.required],
     this.form.reset();
   }
 
-buscarProveedor(event: Event): void {
+  sincronizarActivoDesdeEstado(): void {
+    this.form.controls.activo.setValue(this.form.controls.estado.value === 'activo');
+  }
 
-  const texto =
-    (event.target as HTMLInputElement)
-      .value
-      .trim();
-
-  this.proveedorSearch$.next(texto);
-
-}
-
-seleccionarProveedor(
-  proveedor: ProveedorBusqueda
-): void {
-
-  this.form.patchValue({
-
-    idProveedor: proveedor.idProveedor,
-
-    proveedorNombre: proveedor.nombre
-
-  });
-
-  this.mostrarProveedores.set(false);
-
-}
+  sincronizarEstadoDesdeActivo(): void {
+    this.form.controls.estado.setValue(this.form.controls.activo.value ? 'activo' : 'inactivo');
+  }
 
 cargarProductos(): void {
   this.productoService.listar().subscribe({
@@ -489,17 +566,20 @@ cargarProductos(): void {
       const mappedData: Producto[] = data.map(p => ({
 
         id: p.idProducto,
+        codigoProducto: p.codigoProducto,
         codigoBarras: p.codigoBarras,
         nombre: p.nombre,
         descripcion: p.descripcion || '',
-        categoria: p.categoria,
+        marca: p.marca || '',
         precio: p.precio,
         stock: p.stock,
-        activo: p.estado !== 'inactivo',
-        fechaAlta: new Date().toISOString().slice(0, 10),
+        unidadMedida: p.unidadMedida,
+        estado: p.estado ?? (p.activo ? 'activo' : 'inactivo'),
+        activo: p.activo,
+        fechaAlta: (p.fechaRegistro ?? p.creadoEn ?? '').slice(0, 10),
 
-        idProveedor: p.idProveedor,
-        nombreProveedor: p.nombreProveedor ?? ''
+        idProveedor: p.idProveedor ?? p.proveedor?.idProveedor ?? null,
+        nombreProveedor: p.nombreProveedor ?? p.proveedor?.nombre ?? ''
 
       }));
 
@@ -543,6 +623,9 @@ cargarProductos(): void {
 
   const request: ProductoRequest = {
 
+    codigoProducto:
+      value.codigoProducto?.trim() || value.codigoBarras?.trim() || '',
+
     codigoBarras:
       value.codigoBarras?.trim() ?? '',
 
@@ -550,10 +633,10 @@ cargarProductos(): void {
       value.nombre?.trim() ?? '',
 
     descripcion:
-      value.descripcion?.trim() ?? '',
+      value.descripcion?.trim() || null,
 
-    categoria:
-      value.categoria?.trim() ?? '',
+    marca:
+      value.marca?.trim() || null,
 
     precio:
       Number(value.precio),
@@ -561,13 +644,16 @@ cargarProductos(): void {
     stock:
       Number(value.stock),
 
+    unidadMedida:
+      value.unidadMedida?.trim() ?? 'PIEZA',
+
     idProveedor:
-      Number(value.idProveedor),
+      value.idProveedor === null ? null : Number(value.idProveedor),
 
     estado:
-      value.activo
-        ? 'activo'
-        : 'inactivo'
+      value.estado ?? 'activo',
+
+    activo: Boolean(value.activo),
 
   };
 

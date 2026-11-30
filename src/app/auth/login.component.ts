@@ -16,8 +16,8 @@ imports: [NgOptimizedImage, ReactiveFormsModule, RouterLink];
       <section class="login-card" aria-labelledby="login-title">
         <div class="login-card-header">
           <a class="brand" routerLink="/" aria-label="Volver al menú principal">
-            <span class="brand-mark" aria-hidden="true">PDV</span>
-            <span>Tienda</span>
+            <span class="brand-mark" aria-hidden="true">ERP</span>
+            <span>Zapatería León</span>
           </a>
           <img
             class="erp-illustration"

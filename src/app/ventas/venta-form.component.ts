@@ -4,7 +4,7 @@ import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angu
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
-import { Venta, VentaDetalle, VentaDetalleRequest, VentaRequest } from '../models/venta.model';
+import { MetodoPagoVenta, Venta, VentaDetalle, VentaDetalleRequest, VentaRequest } from '../models/venta.model';
 import { ProductoBusqueda, ProductoBusquedaService } from '../services/producto-busqueda.service';
 import { VentaService } from '../services/venta.service';
 import { Banco } from '../models/banco.model';
@@ -174,9 +174,7 @@ interface LineaVentaEditor extends VentaDetalleRequest {
                 <label for="tipoMoneda">Método de Pago <span aria-hidden="true">*</span></label>
                 <select id="tipoMoneda" formControlName="tipoMoneda" required>
                   <option value="Pesos">Efectivo (Pesos)</option>
-                  <option value="Transferencia">Transferencia</option>
-                  <option value="Tarjeta Debito">Tarjeta de Débito</option>
-                  <option value="Tarjeta Credito">Tarjeta de Crédito</option>
+                  <option value="Tarjeta de Credito">Tarjeta de Crédito</option>
                 </select>
               </div>
               @if (!esEfectivo()) {
@@ -313,9 +311,14 @@ interface LineaVentaEditor extends VentaDetalleRequest {
           <p>{{ form.controls.bancoCorto.value || 'N/A' }}</p>
         </div>
 
-        <div>
+        <!-- <div>
           <label>Cambio</label>
           <p>{{ formatoMoneda(montoSobrante()) }}</p>
+        </div> -->
+
+        <div class="card-total total-final">
+          <span>Cambior</span>
+          <strong>{{ formatoMoneda(montoSobrante()) }}</strong>
         </div>
 
       </div>
@@ -412,7 +415,7 @@ interface LineaVentaEditor extends VentaDetalleRequest {
     .header-tools { display: grid; justify-items: end; gap: 12px; }
     .eyebrow, .section-kicker { margin: 0 0 6px; color: #1d4ed8; font-size: 12px; font-weight: 700; text-transform: uppercase; }
     h1 { margin: 0; font-size: clamp(28px, 4vw, 36px); font-weight: 650; }
-    h2 { margin: 0; color: #123b8a; font-size: 21px; font-weight: 650; }
+    h2 { margin: 0; color: #2f497c; font-size: 21px; font-weight: 650; }
     .page-description, .field-hint { color: #52637a; font-size: 14px; }
     .page-description { margin: 10px 0 0; }
     .field-hint { margin: 14px 0 0; }
@@ -603,7 +606,7 @@ export class VentaFormComponent implements OnInit {
     estado: ['completada', [Validators.required]],
     descuento: [0, [Validators.required, Validators.min(0)]],
     iva: [0, [Validators.required, Validators.min(0)]],
-    tipoMoneda: ['Pesos', [Validators.required]],
+    tipoMoneda: ['Pesos' as MetodoPagoVenta, [Validators.required]],
     bancoCorto: [''],
     montoRecibido: [0, [Validators.required, Validators.min(0)]],
   });

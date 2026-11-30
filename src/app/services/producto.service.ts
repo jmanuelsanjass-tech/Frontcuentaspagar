@@ -5,28 +5,39 @@ import { environment } from '../../environments/environment';
 
 export interface ProductoResponse {
   idProducto: number;
+  codigoProducto: string;
   codigoBarras: string;
   nombre: string;
-  descripcion: string;
-  categoria: string;
+  descripcion: string | null;
+  marca: string | null;
   precio: number;
   stock: number;
+  unidadMedida: string;
   estado: string | null;
-
+  activo: boolean;
+  fechaRegistro: string | null;
+  creadoEn: string;
+  actualizadoEn: string;
+  fechaAuditoria: string | null;
+  usuarioAuditoria: string | null;
+  qrCode: string | null;
   idProveedor: number | null;
+  proveedor?: { idProveedor: number; nombre: string } | null;
   nombreProveedor?: string;
 }
 
 export interface ProductoRequest {
+  codigoProducto: string;
   codigoBarras: string;
   nombre: string;
-  descripcion: string;
-  categoria: string;
+  descripcion: string | null;
+  marca: string | null;
   precio: number;
   stock: number;
+  unidadMedida: string;
   estado: string;
-
-  idProveedor: number;
+  activo: boolean;
+  idProveedor: number | null;
 }
 
 @Injectable({
