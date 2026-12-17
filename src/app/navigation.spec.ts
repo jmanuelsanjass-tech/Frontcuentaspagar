@@ -12,7 +12,11 @@ describe('getVisibleNavigationItems', () => {
   });
 
   it.each(['ADMIN', 'ROLE_ADMIN'])('shows all modules for %s', (role) => {
+<<<<<<< HEAD
     expect(getVisibleNavigationItems([role])).toHaveLength(9);
+=======
+    expect(getVisibleNavigationItems([role])).toHaveLength(7);
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
   });
 
   it('only shows modules assigned to the USER role', () => {

@@ -175,6 +175,7 @@ export const routes: Routes = [
   },
 
   {
+<<<<<<< HEAD
     path: 'productos/carga-masiva',
     canActivate: [AuthGuard],
     data: { navigationItemId: 'products' },
@@ -184,6 +185,8 @@ export const routes: Routes = [
   },
 
   {
+=======
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
     path: 'productos/variantes',
     canActivate: [AuthGuard],
     data: { navigationItemId: 'products' },

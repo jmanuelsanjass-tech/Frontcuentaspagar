@@ -5,7 +5,10 @@ import { RouterLink } from '@angular/router';
 import { ProductoResponse, ProductoRequest, ProductoService } from './services/producto.service';
 import { ProductoBusqueda, ProductoBusquedaService } from './services/producto-busqueda.service';
 import { ProveedorService } from './services/proveedor.service';
+<<<<<<< HEAD
 import { agregarIva, retirarIva } from './utils/iva';
+=======
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 
@@ -16,6 +19,7 @@ interface Producto {
   codigoBarras: string;
   nombre: string;
   descripcion: string;
+<<<<<<< HEAD
   peso: number | null;
   precio: number;
   stock: number;
@@ -23,6 +27,12 @@ interface Producto {
   costoUnitario: number;
   unidadMedida: string;
   idProductoVariant: number | null;
+=======
+  marca: string;
+  precio: number;
+  stock: number;
+  unidadMedida: string;
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
   estado: string;
   activo: boolean;
   fechaAlta: string;
@@ -53,16 +63,24 @@ interface Producto {
             <p>Administra el inventario, precios y disponibilidad.</p>
           </div>
           <div class="heading-actions">
+<<<<<<< HEAD
             <!-- <a routerLink="/productos/variantes" class="button secondary">Variantes y atributos</a> -->
              <button class="button" type="button" [disabled]="guardando()" (click)="iniciarNuevo()"> 
+=======
+            <a routerLink="/productos/variantes" class="button secondary">Variantes y atributos</a>
+            <button class="button" type="button" [disabled]="guardando()" (click)="iniciarNuevo()">
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
               Nuevo producto
             </button>
             <a routerLink="/" class="button secondary">Volver al menú principal</a>
           </div>
         </div>
 
+<<<<<<< HEAD
 
         
+=======
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
         @if (errorBusquedaCatalogo()) { <p class="error search-error" role="alert">{{ errorBusquedaCatalogo() }}</p> }
         <div class="catalog-search" aria-label="Búsqueda predictiva de productos">
           <div class="field predictive-field">
@@ -108,11 +126,14 @@ interface Producto {
             [disabled]="!busquedaCodigoProducto.value && !busquedaCodigoBarras.value">Limpiar búsqueda</button>
         </div>
 
+<<<<<<< HEAD
 
 
 
         
 
+=======
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
         @if (creando() || editandoId() !== null) {
           <form class="edit-form" [formGroup]="form" (ngSubmit)="guardarProducto()">
             <div class="edit-heading">
@@ -140,7 +161,17 @@ interface Producto {
                 <label for="nombre">Nombre <span aria-hidden="true">*</span></label>
                 <input id="nombre" formControlName="nombre" maxlength="150" required />
               </div>
+<<<<<<< HEAD
                             <div class="field provider-field">
+=======
+
+              <div class="field">
+                <label for="marca">Marca</label>
+                <input id="marca" formControlName="marca" maxlength="100" />
+              </div>
+
+              <div class="field provider-field">
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
                 <label for="proveedor">Proveedor</label>
                 <select id="proveedor" formControlName="idProveedor">
                   <option [ngValue]="null">Sin proveedor</option>
@@ -148,7 +179,15 @@ interface Producto {
                     <option [ngValue]="proveedor.idProveedor">{{ proveedor.nombre }}</option>
                   }
                 </select>
+<<<<<<< HEAD
 
+=======
+              </div>
+
+              <div class="field">
+                <label for="unidadMedida">Unidad de medida <span aria-hidden="true">*</span></label>
+                <input id="unidadMedida" formControlName="unidadMedida" maxlength="20" required placeholder="Ej. PIEZA, KG, LITRO" />
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
               </div>
               <!-- <div class="field">
                 <label for="idProductoVariant">ID de variante</label>
@@ -159,6 +198,7 @@ interface Producto {
                 <input id="peso" type="number" min="0" step="0.001" formControlName="peso" />
               </div> -->
 
+<<<<<<< HEAD
 
 
               <!-- <div class="field">
@@ -174,6 +214,11 @@ interface Producto {
               <div class="field">
                 <label for="precio">Precio <span aria-hidden="true">*</span></label>
                 <input id="precio" type="number" min="0" step="1" formControlName="precio" required />
+=======
+              <div class="field">
+                <label for="precio">Precio <span aria-hidden="true">*</span></label>
+                <input id="precio" type="number" min="0.01" step="0.01" formControlName="precio" required />
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
               </div>
 
               <div class="field">
@@ -240,13 +285,20 @@ interface Producto {
                   <th scope="col">Código de barras</th>
                   <th scope="col">ID</th>
                   <th scope="col">Nombre</th>
+<<<<<<< HEAD
                   <th scope="col">Peso</th>
+=======
+                  <th scope="col">Marca</th>
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
                   <th scope="col">Descripción</th>
                   <th scope="col">Costo unitario</th>
                   <th scope="col">Precio</th>
                   <th scope="col">Stock</th>
+<<<<<<< HEAD
                   <th scope="col">Stock mínimo</th>
                   <th scope="col">ID de variante</th>
+=======
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
                   <th scope="col">Unidad</th>
                   <th scope="col">Estado</th>
                   <th scope="col">Activo</th>
@@ -271,14 +323,21 @@ interface Producto {
                     <td>{{ producto.codigoBarras }}</td>
                     <td>{{ producto.id }}</td>
                     <td>{{ producto.nombre }}</td>
+<<<<<<< HEAD
                     <td>{{ producto.peso ?? '—' }}</td>
+=======
+                    <td>{{ producto.marca || '—' }}</td>
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
                     <td>{{ producto.descripcion || '—' }}</td>
                    <td>{{ producto.costoUnitario | currency:'MXN':'symbol-narrow':'1.2-2' }}</td>
                    <td>{{ producto.precio | currency:'MXN':'symbol-narrow':'1.2-2' }}</td> 
                     <td>{{ producto.stock }}</td>
+<<<<<<< HEAD
                     <td>{{ producto.stockMin }}</td>
                     
                     <td>{{ producto.idProductoVariant ?? '—' }}</td>
+=======
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
                     <td>{{ producto.unidadMedida }}</td>
                     <td>
                       <span class="status-pill" [class.inactive]="producto.estado !== 'activo'">
@@ -436,7 +495,11 @@ protected readonly form = this.formBuilder.group({
     ''
   ],
 
+<<<<<<< HEAD
   peso: [null as number | null, Validators.min(0)],
+=======
+  marca: ['', Validators.maxLength(100)],
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
 
   precio: [
     0.01,
@@ -448,10 +511,13 @@ protected readonly form = this.formBuilder.group({
     [Validators.required, Validators.min(0)]
   ],
 
+<<<<<<< HEAD
   stockMin: [0, [Validators.required, Validators.min(0)]],
   costoUnitario: [0, [Validators.required, Validators.min(0)]],
   idProductoVariant: [null as number | null, Validators.min(1)],
 
+=======
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
   unidadMedida: ['PIEZA', [Validators.required, Validators.maxLength(20)]],
   idProveedor: [null as number | null],
   estado: ['activo', Validators.required],
@@ -552,12 +618,18 @@ protected readonly form = this.formBuilder.group({
   codigoBarras: '',
   nombre: '',
   descripcion: '',
+<<<<<<< HEAD
   peso: null,
   precio: 0.01,
   stock: 0,
   stockMin: 0,
   costoUnitario: 0,
   idProductoVariant: null,
+=======
+  marca: '',
+  precio: 0.01,
+  stock: 0,
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
   unidadMedida: 'PIEZA',
   idProveedor: null,
   estado: 'activo',
@@ -575,12 +647,18 @@ protected readonly form = this.formBuilder.group({
       codigoBarras: producto.codigoBarras,
       nombre: producto.nombre,
       descripcion: producto.descripcion,
+<<<<<<< HEAD
       peso: producto.peso,
       precio: producto.precio,
       stock: producto.stock,
       stockMin: producto.stockMin,
       costoUnitario: producto.costoUnitario,
       idProductoVariant: producto.idProductoVariant,
+=======
+      marca: producto.marca,
+      precio: producto.precio,
+      stock: producto.stock,
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
       unidadMedida: producto.unidadMedida,
       estado: producto.estado,
       activo: producto.activo,
@@ -617,12 +695,18 @@ cargarProductos(): void {
         codigoBarras: p.codigoBarras,
         nombre: p.nombre,
         descripcion: p.descripcion || '',
+<<<<<<< HEAD
         peso: p.peso === null ? null : Number(p.peso),
         precio: agregarIva(Number(p.precio)),
         stock: p.stock,
         stockMin: p.stockMin ?? 0,
         costoUnitario: agregarIva(Number(p.costoUnitario ?? 0)),
         idProductoVariant: p.idProductoVariant ?? null,
+=======
+        marca: p.marca || '',
+        precio: p.precio,
+        stock: p.stock,
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
         unidadMedida: p.unidadMedida,
         estado: p.estado ?? (p.activo ? 'activo' : 'inactivo'),
         activo: p.activo,
@@ -685,8 +769,13 @@ cargarProductos(): void {
     descripcion:
       value.descripcion?.trim() || null,
 
+<<<<<<< HEAD
     peso:
       value.peso === null ? null : Number(value.peso),
+=======
+    marca:
+      value.marca?.trim() || null,
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
 
     precio:
       retirarIva(Number(value.precio)),
@@ -694,20 +783,26 @@ cargarProductos(): void {
     stock:
       Number(value.stock),
 
+<<<<<<< HEAD
     stockMin:
       Number(value.stockMin),
 
     costoUnitario:
       retirarIva(Number(value.costoUnitario)),
 
+=======
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
     unidadMedida:
       value.unidadMedida?.trim() ?? 'PIEZA',
 
     idProveedor:
       value.idProveedor === null ? null : Number(value.idProveedor),
+<<<<<<< HEAD
 
     idProductoVariant:
       value.idProductoVariant === null ? null : Number(value.idProductoVariant),
+=======
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
 
     estado:
       value.estado ?? 'activo',

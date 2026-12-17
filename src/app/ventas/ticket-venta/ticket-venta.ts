@@ -380,10 +380,17 @@ export class TicketVentaComponent implements OnChanges {
   @Input() visible = false;
 
   // ===== Datos de la empresa =====
+<<<<<<< HEAD
   @Input() nombreEmpresa = 'Punto de Venta.';
   @Input() eslogan = 'Calidad y servicio';
   @Input() direccion = 'Av. Aztecas ';
   @Input() telefono = '';
+=======
+  @Input() nombreEmpresa = 'Zapatería León.';
+  @Input() eslogan = 'Calidad y servicio';
+  @Input() direccion = 'Av. Aztecas #168, Col. La Candelaria';
+  @Input() telefono = '555-123-0000';
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
   @Input() rfc = 'XAXX010101000';
   @Input() logoUrl = 'assets/ico.png';
 

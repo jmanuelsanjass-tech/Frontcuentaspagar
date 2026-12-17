@@ -9,6 +9,7 @@ export interface ProductoResponse {
   codigoBarras: string;
   nombre: string;
   descripcion: string | null;
+<<<<<<< HEAD
   peso: number | null;
   precio: number;
   stock: number;
@@ -16,6 +17,12 @@ export interface ProductoResponse {
   costoUnitario: number;
   unidadMedida: string;
   idProductoVariant: number | null;
+=======
+  marca: string | null;
+  precio: number;
+  stock: number;
+  unidadMedida: string;
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
   estado: string | null;
   activo: boolean;
   fechaRegistro: string | null;
@@ -34,16 +41,25 @@ export interface ProductoRequest {
   codigoBarras: string;
   nombre: string;
   descripcion: string | null;
+<<<<<<< HEAD
   peso: number | null;
   precio: number;
   stock: number;
   stockMin: number;
   costoUnitario: number;
+=======
+  marca: string | null;
+  precio: number;
+  stock: number;
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
   unidadMedida: string;
   estado: string;
   activo: boolean;
   idProveedor: number | null;
+<<<<<<< HEAD
   idProductoVariant: number | null;
+=======
+>>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
 }
 
 @Injectable({
