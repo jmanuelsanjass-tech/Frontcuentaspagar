@@ -24,13 +24,12 @@ import { AuthService } from '../services/auth.service';
             Consulta compras, recepciones, facturas, pagos y controles de aprobación.
           </p>
         </div>
-        <a routerLink="/" class="back-link">Volver al menú</a>
+        <a routerLink="/contabilidad" class="back-link">Volver a contabilidad</a>
       </header>
 
-      <aside class="context-notice" aria-label="Modo de consulta">
-        <strong>Modo de consulta.</strong>
-        Las escrituras están deshabilitadas hasta que la sesión proporcione la empresa y la
-        identidad UUID del usuario que exige el esquema.
+      <aside class="context-notice" aria-label="Módulo activo">
+        <strong>Módulo de cuentas por pagar activo.</strong>
+        Consulta la información disponible y abre la pantalla de facturas para registrar movimientos.
       </aside>
 
       @if (availableSections().length > 0) {
@@ -53,9 +52,9 @@ import { AuthService } from '../services/auth.service';
               <p class="section-kicker">Consulta</p>
               <h2 id="section-heading">{{ section.title }}</h2>
             </div>
-            <button class="button disabled-action" type="button" disabled>
-              Escrituras deshabilitadas
-            </button>
+            <a class="button" routerLink="/contabilidad/facturas-proveedor">
+              Administrar facturas
+            </a>
           </div>
 
           @if (loading()) {

@@ -5,6 +5,7 @@ import { environment } from '../../environments/environment';
 
 export interface ProductoBusqueda {
   idProducto: number;
+  codigoProducto: string;
   codigoBarras: string;
   nombre: string;
   descripcion: string | null;
@@ -15,6 +16,7 @@ export interface ProductoBusqueda {
 
 interface ProductoCatalogo {
   idProducto: number;
+  codigoProducto: string;
   codigoBarras: string;
   nombre: string;
   descripcion: string | null;
@@ -54,6 +56,7 @@ export class ProductoBusquedaService {
           .slice(0, 10)
           .map((producto) => ({
             idProducto: producto.idProducto,
+            codigoProducto: producto.codigoProducto,
             codigoBarras: producto.codigoBarras,
             nombre: producto.nombre,
             descripcion: producto.descripcion,

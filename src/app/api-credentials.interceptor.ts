@@ -11,11 +11,15 @@ export const apiCredentialsInterceptor: HttpInterceptorFn = (request, next) => {
     return next(request);
   }
 
+  const isPublicAuthRequest =
+    request.url.endsWith('/api/auth/login') ||
+    request.url.endsWith('/api/auth/register');
+
   // Leemos el token que guardamos en el login
   const token = localStorage.getItem('token');
 
   // Si hay token, clonamos la petición y agregamos la cabecera Authorization
-  if (token) {
+  if (token && !isPublicAuthRequest) {
     const clonedRequest = request.clone({
       setHeaders: {
         Authorization: `Bearer ${token}`

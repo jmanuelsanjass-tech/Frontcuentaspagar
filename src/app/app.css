@@ -53,6 +53,63 @@
   transition: color 120ms ease, background-color 120ms ease;
 }
 
+.nav-dropdown {
+  position: relative;
+}
+
+.nav-dropdown > summary {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 13px;
+  border-radius: 5px;
+  color: #52637a;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.nav-dropdown > summary::-webkit-details-marker {
+  display: none;
+}
+
+.nav-dropdown > summary::after {
+  content: "▾";
+  margin-left: 7px;
+  font-size: 12px;
+}
+
+.nav-dropdown:hover > summary,
+.nav-dropdown.active > summary,
+.nav-dropdown[open] > summary {
+  color: #1e40af;
+  background: #eaf1ff;
+}
+
+.nav-dropdown > summary:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 3px;
+}
+
+.nav-submenu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: 0;
+  display: grid;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid #dbe4f0;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 8px 20px rgb(23 43 77 / 14%);
+}
+
+.nav-submenu a {
+  white-space: nowrap;
+}
+
 .main-nav a:hover,
 .main-nav a.active {
   color: #1e40af;
@@ -63,6 +120,10 @@
 .brand:focus-visible {
   outline: 3px solid #1d4ed8;
   outline-offset: 3px;
+}
+
+.nav-submenu a:focus-visible {
+  outline-offset: -2px;
 }
 
 @media (max-width: 640px) {
@@ -81,6 +142,10 @@
 
   .main-nav a {
     flex: 0 0 auto;
+    padding: 0 10px;
+  }
+
+  .nav-dropdown > summary {
     padding: 0 10px;
   }
 }

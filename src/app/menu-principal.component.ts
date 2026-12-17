@@ -18,12 +18,19 @@ import { AuthService } from './services/auth.service';
 
       <section class="module-grid" aria-label="Módulos disponibles">
         @for (item of moduleItems(); track item.id) {
-          <a class="module-card" [routerLink]="item.path">
-            <span [class]="item.iconClass" aria-hidden="true">{{ item.icon }}</span>
-            <span class="module-title">{{ item.title }}</span>
-            <span class="module-description">{{ item.description }}</span>
-            <span class="module-action">{{ item.action }} <span aria-hidden="true">→</span></span>
-          </a>
+          <article class="module-card">
+            <a class="module-card-link" [routerLink]="item.path">
+              <span [class]="item.iconClass" aria-hidden="true">{{ item.icon }}</span>
+              <span class="module-title" [class.sales-title]="item.id === 'sales'">{{ item.title }}</span>
+              <span class="module-description">{{ item.description }}</span>
+              <span class="module-action">{{ item.action }} <span aria-hidden="true">→</span></span>
+            </a>
+            @if (item.id === 'sales') {
+              <a class="module-submenu-link" routerLink="/ventas/reportes">
+                Reportes <span aria-hidden="true">→</span>
+              </a>
+            }
+          </article>
         } @empty {
           <p class="empty-menu" role="status">No hay módulos disponibles para tu rol.</p>
         }
@@ -89,6 +96,7 @@ import { AuthService } from './services/auth.service';
 
     .module-card {
       display: grid;
+      grid-template-rows: 1fr auto;
       min-height: 210px;
       align-content: start;
       padding: 26px;
@@ -101,15 +109,35 @@ import { AuthService } from './services/auth.service';
       transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
     }
 
-    .module-card:hover {
+    .module-card-link {
+      display: grid;
+      align-content: start;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .module-card:hover, .module-card:focus-within {
       transform: translateY(-2px);
       border-color: #9bb9ef;
       box-shadow: 0 10px 26px rgb(30 64 175 / 11%);
     }
 
-    .module-card:focus-visible {
+    .module-card-link:focus-visible, .module-submenu-link:focus-visible {
       outline: 3px solid #1d4ed8;
       outline-offset: 3px;
+    }
+
+    .module-submenu-link {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #e6edf5;
+      color: #1d4ed8;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
     }
 
     .module-icon {
@@ -156,6 +184,10 @@ import { AuthService } from './services/auth.service';
     .module-title {
       font-size: 20px;
       font-weight: 700;
+    }
+
+    .module-title.sales-title {
+      font-size: 21px;
     }
 
     .module-description {
@@ -216,10 +248,7 @@ export class MenuPrincipalComponent {
 
   protected readonly moduleItems = computed(() =>
     getVisibleNavigationItems(this.auth.userRoles()).filter(
-      item =>
-        item.id !== 'home' &&
-        item.id !== 'receivables' &&
-        item.id !== 'payables'
+      item => item.id !== 'home'
     )
   );
 }

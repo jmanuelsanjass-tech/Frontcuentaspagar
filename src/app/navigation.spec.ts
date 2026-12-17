@@ -6,19 +6,13 @@ describe('getVisibleNavigationItems', () => {
     expect(getVisibleNavigationItems(['VENTAS']).map((item) => item.id)).toEqual([
       'home',
       'sales',
+      'cajas',
       'customers',
-      // 'receivables',
     ]);
   });
 
   it.each(['ADMIN', 'ROLE_ADMIN'])('shows all modules for %s', (role) => {
-    expect(getVisibleNavigationItems([role])).toHaveLength(8);
-  });
-
-  it('shows accounts payable to the proposed roles', () => {
-    for (const role of ['COMPRAS', 'RECEPCION', 'CONTABILIDAD', 'TESORERIA', 'AUDITOR']) {
-      expect(getVisibleNavigationItems([role]).some((item) => item.id === 'payables')).toBe(true);
-    }
+    expect(getVisibleNavigationItems([role])).toHaveLength(9);
   });
 
   it('only shows modules assigned to the USER role', () => {
@@ -30,12 +24,18 @@ describe('getVisibleNavigationItems', () => {
     expect(getVisibleNavigationItems(['ADMIN']).some((item) => item.id === 'users')).toBe(true);
   });
 
+  it('shows caja administration only to ADMIN and VENTAS', () => {
+    expect(getVisibleNavigationItems(['VENTAS']).some((item) => item.id === 'cajas')).toBe(true);
+    expect(getVisibleNavigationItems(['ADMIN']).some((item) => item.id === 'cajas')).toBe(true);
+    expect(getVisibleNavigationItems(['INVENTARIOS']).some((item) => item.id === 'cajas')).toBe(false);
+  });
+
   it('matches roles without depending on letter case or surrounding spaces', () => {
     expect(getVisibleNavigationItems([' ventas ']).map((item) => item.id)).toEqual([
       'home',
       'sales',
+      'cajas',
       'customers',
-      // 'receivables',
     ]);
   });
 });

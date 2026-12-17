@@ -2,6 +2,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './services/auth.service';
 import { getVisibleNavigationItems } from './navigation';
+import { NotificationService } from './services/notification.service';
+import { StockAlertService } from './services/stock-alert.service';
 
 @Component({
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
@@ -9,17 +11,37 @@ import { getVisibleNavigationItems } from './navigation';
   template: `
     <header class="app-header">
       <a class="brand" routerLink="/" aria-label="Menú principal">
-        <span class="brand-mark" aria-hidden="true">PDV</span>
+        <span class="brand-mark" aria-hidden="true">POS</span>
         <span>Punto de Venta</span>
       </a>
       <nav class="main-nav" aria-label="Menú principal">
         @if (auth.isLoggedIn()) {
           @for (item of navigationItems(); track item.id) {
-            <a
-              [routerLink]="item.path"
-              routerLinkActive="active"
-              [routerLinkActiveOptions]="{ exact: item.id === 'home' }"
-            >{{ item.label }}</a>
+            @if (item.id === 'products') {
+              <details class="nav-dropdown" routerLinkActive="active">
+                <summary>{{ item.label }}</summary>
+                <div class="nav-submenu" aria-label="Opciones de Inventario">
+                  <a routerLink="/productos" routerLinkActive="active">Productos</a>
+                  <a routerLink="/productos/carga-masiva" routerLinkActive="active">Carga Masiva de Productos</a>
+                </div>
+              </details>
+            } @else {
+              @if (item.id === 'sales') {
+                <details class="nav-dropdown" routerLinkActive="active">
+                  <summary>{{ item.label }}</summary>
+                  <div class="nav-submenu" aria-label="Opciones de Ventas">
+                    <a routerLink="/ventas" routerLinkActive="active">Punto de venta</a>
+                    <a routerLink="/ventas/reportes" routerLinkActive="active">Reportes</a>
+                  </div>
+                </details>
+              } @else {
+                <a
+                  [routerLink]="item.path"
+                  routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: item.id === 'home' }"
+                >{{ item.label }}</a>
+              }
+            }
           }
           <button class="nav-action" type="button" [disabled]="cerrandoSesion()" (click)="salir()">
             {{ cerrandoSesion() ? 'Saliendo...' : 'Salir' }}
@@ -29,6 +51,30 @@ import { getVisibleNavigationItems } from './navigation';
     </header>
     @if (errorCierre()) {
       <p class="logout-error" role="alert">{{ errorCierre() }}</p>
+    }
+    @if (notifications.notifications().length) {
+      <section class="notification-stack" aria-label="Notificaciones">
+        @for (notification of notifications.notifications(); track notification.id) {
+          <article
+            class="toast"
+            [class.toast-error]="notification.severity === 'error'"
+            [class.toast-warning]="notification.severity === 'warning'"
+            [attr.role]="notification.severity === 'error' ? 'alert' : 'status'"
+            [attr.aria-live]="notification.severity === 'error' ? 'assertive' : 'polite'"
+            aria-atomic="true"
+          >
+            <div>
+              <h2>{{ notification.title }}</h2>
+              <p>{{ notification.message }}</p>
+            </div>
+            <button
+              type="button"
+              [attr.aria-label]="'Cerrar notificación: ' + notification.title"
+              (click)="notifications.dismiss(notification.id)"
+            >×</button>
+          </article>
+        }
+      </section>
     }
     <router-outlet />
   `,
@@ -84,6 +130,46 @@ import { getVisibleNavigationItems } from './navigation';
       background: #fff0e9;
       text-align: center;
     }
+
+    .notification-stack {
+      position: fixed;
+      z-index: 1000;
+      top: 90px;
+      right: 20px;
+      display: grid;
+      width: min(390px, calc(100vw - 32px));
+      gap: 12px;
+    }
+
+    .toast {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px;
+      border: 1px solid #dbe4f0;
+      border-left: 5px solid #b45309;
+      border-radius: 10px;
+      color: #172b4d;
+      background: #fff;
+      box-shadow: 0 10px 28px rgb(23 43 77 / 18%);
+    }
+
+    .toast-error { border-left-color: #b42318; }
+    .toast-warning { border-left-color: #b45309; }
+    .toast h2 { margin: 0 0 5px; font-size: 15px; }
+    .toast p { margin: 0; color: #475569; font-size: 14px; line-height: 1.45; }
+    .toast button {
+      flex: 0 0 auto;
+      border: 0;
+      color: #52637a;
+      background: transparent;
+      font: inherit;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .toast button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
   `,
   styleUrl: './app.css',
 })
@@ -92,6 +178,8 @@ export class App {
   protected readonly cerrandoSesion = signal(false);
   protected readonly errorCierre = signal('');
   protected readonly auth = inject(AuthService);
+  protected readonly notifications = inject(NotificationService);
+  private readonly stockAlertService = inject(StockAlertService);
   protected readonly navigationItems = computed(() =>
     getVisibleNavigationItems(this.auth.userRoles()),
   );

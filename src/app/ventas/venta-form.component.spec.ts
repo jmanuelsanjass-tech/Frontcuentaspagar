@@ -17,6 +17,7 @@ describe('VentaFormComponent', () => {
           provide: ClienteService,
           useValue: {
             listar: () => of([]),
+            buscar: () => of([]),
           },
         },
         {
@@ -129,6 +130,7 @@ describe('VentaFormComponent', () => {
       fechaAuditoria: null,
       usuarioAuditoria: null,
       qrCode: null,
+      limiteCredito: 0,
     };
     component.clientesDisponibles.set([client]);
 
@@ -169,7 +171,7 @@ describe('VentaFormComponent', () => {
     expect(component.montoRecibidoCalculado()).toBe(100);
     expect(component.montoSobranteEstimado()).toBe(15.5);
 
-    component.form.controls.tipoMoneda.setValue('Tarjeta de Crédito');
+    component.form.controls.tipoMoneda.setValue('Tarjeta Credito');
 
     expect(component.montoRecibidoCalculado()).toBe(84.5);
     expect(component.montoSobranteEstimado()).toBe(0);

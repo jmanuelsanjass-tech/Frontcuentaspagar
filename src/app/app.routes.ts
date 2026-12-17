@@ -28,6 +28,15 @@ export const routes: Routes = [
   },
 
   {
+    path: 'ventas/reportes',
+    canActivate: [AuthGuard],
+    data: { navigationItemId: 'sales' },
+    loadComponent: () =>
+      import('./ventas/ventas-reporte.component')
+        .then(m => m.VentasReporteComponent)
+  },
+
+  {
     path: 'ventas',
     canActivate: [AuthGuard],
     data: { navigationItemId: 'sales' },
@@ -37,10 +46,109 @@ export const routes: Routes = [
   },
 
   {
+    path: 'cajas/conteos',
+    canActivate: [AuthGuard],
+    data: { navigationItemId: 'cajas' },
+    loadComponent: () =>
+      import('./conteo-denominacion.component')
+        .then(m => m.ConteoDenominacionComponent)
+  },
+
+  {
+    path: 'cajas/cortes',
+    canActivate: [AuthGuard],
+    data: { navigationItemId: 'cajas' },
+    loadComponent: () =>
+      import('./corte-diario.component')
+        .then(m => m.CorteDiarioComponent)
+  },
+
+  {
+    path: 'cajas/cortes-mensuales',
+    canActivate: [AuthGuard],
+    data: { navigationItemId: 'cajas' },
+    loadComponent: () =>
+      import('./corte-mensual.component')
+        .then(m => m.CorteMensualComponent)
+  },
+
+  {
+    path: 'cajas/turnos',
+    canActivate: [AuthGuard],
+    data: { navigationItemId: 'cajas' },
+    loadComponent: () =>
+      import('./turnos.component')
+        .then(m => m.TurnosComponent)
+  },
+
+  {
+    path: 'cajas/movimientos',
+    canActivate: [AuthGuard],
+    data: { navigationItemId: 'cajas' },
+    loadComponent: () =>
+      import('./movimientos-caja.component')
+        .then(m => m.MovimientosCajaComponent)
+  },
+
+  {
+    path: 'cajas/cortes-semanales',
+    canActivate: [AuthGuard],
+    data: { navigationItemId: 'cajas' },
+    loadComponent: () =>
+      import('./corte-semanal.component')
+        .then(m => m.CorteSemanalComponent)
+  },
+
+  {
+    path: 'cajas/asientos-correccion',
+    canActivate: [AuthGuard],
+    data: { navigationItemId: 'cajas' },
+    loadComponent: () =>
+      import('./asientos-correccion.component')
+        .then(m => m.AsientosCorreccionComponent)
+  },
+
+  {
+    path: 'cajas',
+    canActivate: [AuthGuard],
+    data: { navigationItemId: 'cajas' },
+    loadComponent: () =>
+      import('./cajas.component')
+        .then(m => m.CajasComponent)
+  },
+
+  {
     path: 'proveedores',
     canActivate: [AuthGuard],
     data: { navigationItemId: 'suppliers' },
     component: ProveedorListComponent
+  },
+
+  {
+    path: 'proveedores/almacenes',
+    canActivate: [AuthGuard],
+    data: { navigationItemId: 'suppliers' },
+    loadComponent: () =>
+      import('./almacenes.component')
+        .then(m => m.AlmacenesComponent)
+  },
+
+  {
+    path: 'proveedores/relaciones-almacenes',
+    canActivate: [AuthGuard],
+    data: { navigationItemId: 'suppliers' },
+    loadComponent: () =>
+      import('./proveedores/proveedor-almacenes.component')
+        .then(m => m.ProveedorAlmacenesComponent)
+  },
+
+  {
+    path: 'proveedores/compras',
+    canActivate: [AuthGuard],
+    data: { navigationItemId: 'suppliers' },
+    loadComponent: () =>
+      import('./proveedores/compras.component')
+        .then(m => m.ComprasComponent)
   },
 
   {
@@ -67,6 +175,24 @@ export const routes: Routes = [
   },
 
   {
+    path: 'productos/carga-masiva',
+    canActivate: [AuthGuard],
+    data: { navigationItemId: 'products' },
+    loadComponent: () =>
+      import('./carga-masiva-productos.component')
+        .then(m => m.CargaMasivaProductosComponent)
+  },
+
+  {
+    path: 'productos/variantes',
+    canActivate: [AuthGuard],
+    data: { navigationItemId: 'products' },
+    loadComponent: () =>
+      import('./productos-variantes.component')
+        .then(m => m.ProductosVariantesComponent)
+  },
+
+  {
     path: 'clientes',
     canActivate: [AuthGuard],
     data: { navigationItemId: 'customers' },
@@ -84,40 +210,85 @@ export const routes: Routes = [
         .then(m => m.UsuariosComponent)
   },
 
-  
   /* ===== CONTABILIDAD ===== */
 
-  // {
-  //   path: 'contabilidad',
-  //   canActivate: [AuthGuard],
-  //   data: { navigationItemId: 'accounting' },
-  //   children: [
+ {
+   path: 'contabilidad',
+   canActivate: [AuthGuard],
+   data: { navigationItemId: 'accounting' },
+   children: [
 
-  //     {
-  //       path: '',
-  //       loadComponent: () =>
-  //         import('./contabilidad/contabilidad.component')
-  //           .then(m => m.ContabilidadComponent)
-  //     },
+     {
+         path: '',
+         loadComponent: () =>
+           import('./contabilidad/contabilidad.component')
+             .then(m => m.ContabilidadComponent)
+       },
 
-  //     {
-  //       path: 'cuentas-por-cobrar',
-  //       canActivate: [AuthGuard],
-  //       loadComponent: () =>
-  //         import('./cuentas-por-cobrar/cuentas-por-cobrar.component')
-  //           .then(m => m.CuentasPorCobrarComponent)
-  //     },
+     {
+       path: 'cuentas-por-cobrar',
+       loadComponent: () =>
+         import('./cuentas-por-cobrar/cuentas-por-cobrar.component')
+           .then(m => m.CuentasPorCobrarComponent)
+     },
 
-  //     {
-  //       path: 'cuentas-por-pagar',
-  //       canActivate: [AuthGuard],
-  //       loadComponent: () =>
-  //         import('./cuentas-por-pagar/cuentas-por-pagar.component')
-  //           .then(m => m.CuentasPorPagarComponent)
-  //     }
+     {
+       path: 'cuentas-por-pagar',
+       loadComponent: () =>
+         import('./cuentas-por-pagar/cuentas-por-pagar.component')
+           .then(m => m.CuentasPorPagarComponent)
+     },
 
-  //   ]
-  // },
+     {
+       path: 'facturas-proveedor',
+       canActivate: [AuthGuard],
+       loadComponent: () =>
+         import('./facturas-proveedor.component')
+           .then(m => m.FacturasProveedorComponent)
+     },
+
+     {
+       path: 'ordenes-compra',
+       canActivate: [AuthGuard],
+       loadComponent: () =>
+         import('./ordenes-compra.component')
+           .then(m => m.OrdenesCompraComponent)
+     },
+
+     {
+       path: 'recepciones-mercancia',
+       canActivate: [AuthGuard],
+       loadComponent: () =>
+         import('./recepciones-mercancia.component')
+           .then(m => m.RecepcionesMercanciaComponent)
+     },
+
+     {
+       path: 'pagos',
+       canActivate: [AuthGuard],
+       loadComponent: () =>
+         import('./pagos-proveedor.component')
+           .then(m => m.PagosProveedorComponent)
+     },
+
+    {
+      path: 'politicas-aprobacion',
+      canActivate: [AuthGuard],
+      loadComponent: () =>
+        import('./politicas-aprobacion.component')
+          .then(m => m.PoliticasAprobacionComponent)
+    },
+
+     ]
+   },
+
+  {
+    path: 'empresas',
+    canActivate: [AuthGuard],
+    loadComponent: () =>
+      import('./empresas.component')
+        .then(m => m.EmpresasComponent)
+  },
 
   {
     path: '**',

@@ -1,7 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { AuthService } from './auth.service';
 
 export type PayablesSectionId =
   | 'accounts'
@@ -205,6 +206,7 @@ interface BitacoraDto {
 @Injectable({ providedIn: 'root' })
 export class CuentasPorPagarService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private readonly apiUrl = `${environment.apiUrl}/api`;
 
   listar(section: PayablesSectionId): Observable<PayablesRow[]> {
@@ -293,8 +295,12 @@ export class CuentasPorPagarService {
             ],
           }))),
         );
-      case 'audit':
-        return this.http.get<BitacoraDto[]>(`${this.apiUrl}/bitacora-auditoria?limit=100`).pipe(
+      case 'audit': {
+        const empresaId = this.auth.currentUser()?.empresaId;
+        const params = empresaId && isUuid(empresaId)
+          ? new HttpParams().set('empresaId', empresaId)
+          : undefined;
+        return this.http.get<BitacoraDto[]>(`${this.apiUrl}/bitacora-auditoria`, { params }).pipe(
           map((items) => items.map((item) => ({
             id: String(item.id),
             cells: [
@@ -309,6 +315,7 @@ export class CuentasPorPagarService {
             ],
           }))),
         );
+      }
     }
   }
 
@@ -365,4 +372,8 @@ function formatTimestamp(value: string): string {
 
 function formatJson(value: Record<string, unknown> | null): string {
   return value === null ? '—' : JSON.stringify(value);
+}
+
+function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.trim());
 }

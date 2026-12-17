@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { CurrencyPipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -8,7 +9,7 @@ import { ClienteService } from '../services/cliente.service';
 
 @Component({
   selector: 'app-clientes',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink],
   template: `
     <main class="page">
       <p class="eyebrow">Directorio</p>
@@ -105,6 +106,16 @@ import { ClienteService } from '../services/cliente.service';
                 }
               </div>
               <div class="field">
+                <label for="limiteCredito">Límite de crédito</label>
+                <input id="limiteCredito" type="number" min="0" step="0.01" inputmode="decimal"
+                  formControlName="limiteCredito" aria-describedby="limiteCredito-help limiteCredito-error"
+                  [attr.aria-invalid]="form.controls.limiteCredito.invalid && form.controls.limiteCredito.touched" />
+                <p class="field-help" id="limiteCredito-help">Importe máximo de crédito. No puede ser negativo.</p>
+                @if (form.controls.limiteCredito.invalid && form.controls.limiteCredito.touched) {
+                  <p class="field-error" id="limiteCredito-error">Ingresa un límite igual o mayor que cero, con hasta dos decimales.</p>
+                }
+              </div>
+              <div class="field">
                 <label for="historialCompras">Historial de compras</label>
                 <textarea id="historialCompras" formControlName="historialCompras" rows="3"></textarea>
               </div>
@@ -156,6 +167,7 @@ import { ClienteService } from '../services/cliente.service';
               <div><dt>Dirección</dt><dd>{{ detalle.direccion || '—' }}</dd></div>
               <div><dt>Estado de dirección</dt><dd>{{ detalle.estadoDireccion }}</dd></div>
               <div><dt>Estado del cliente</dt><dd>{{ detalle.estado || '—' }}</dd></div>
+              <div><dt>Límite de crédito</dt><dd>{{ detalle.limiteCredito | currency:'MXN':'symbol-narrow':'1.2-2' }}</dd></div>
               <div><dt>Historial de compras</dt><dd>{{ detalle.historialCompras || '—' }}</dd></div>
               <div><dt>Fecha de registro</dt><dd>{{ detalle.fechaRegistro || '—' }}</dd></div>
               <div><dt>Auditoría</dt><dd>{{ detalle.fechaAuditoria || '—' }} {{ detalle.usuarioAuditoria || '' }}</dd></div>
@@ -191,6 +203,7 @@ import { ClienteService } from '../services/cliente.service';
                   <th scope="col">Dirección</th>
                   <th scope="col">Estado de dirección</th>
                   <th scope="col">Estado</th>
+                  <th scope="col">Límite de crédito</th>
                   <th scope="col">Fecha de registro</th>
                 </tr>
               </thead>
@@ -242,6 +255,7 @@ import { ClienteService } from '../services/cliente.service';
                     <td>{{ cliente.direccion || '—' }}</td>
                     <td>{{ cliente.estadoDireccion }}</td>
                     <td>{{ cliente.estado || '—' }}</td>
+                    <td>{{ cliente.limiteCredito | currency:'MXN':'symbol-narrow':'1.2-2' }}</td>
                     <td>{{ cliente.fechaRegistro || '—' }}</td>
                   </tr>
                 }
@@ -673,6 +687,7 @@ export class ClientesComponent implements OnInit {
     estadoDireccion: ['', Validators.required],
     estado: ['activo', [Validators.required, Validators.pattern(/^(activo|inactivo|prospecto)$/)]],
     historialCompras: [''],
+    limiteCredito: [0, [Validators.required, Validators.min(0), Validators.pattern(/^\d{1,16}(?:\.\d{1,2})?$/)]],
     qrCode: ['', Validators.pattern(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/)],
   });
 
@@ -707,6 +722,7 @@ export class ClientesComponent implements OnInit {
       estadoDireccion: cliente.estadoDireccion,
       estado: cliente.estado ?? 'activo',
       historialCompras: cliente.historialCompras ?? '',
+      limiteCredito: cliente.limiteCredito ?? 0,
       qrCode: cliente.qrCode ?? '',
     });
     this.errorEdicion.set('');
@@ -729,6 +745,7 @@ export class ClientesComponent implements OnInit {
       estadoDireccion: '',
       estado: 'activo',
       historialCompras: '',
+      limiteCredito: 0,
       qrCode: '',
     });
     this.editandoId.set(null);
@@ -870,6 +887,7 @@ export class ClientesComponent implements OnInit {
       estadoDireccion: value.estadoDireccion,
       estado: value.estado,
       historialCompras: value.historialCompras || null,
+      limiteCredito: Number(value.limiteCredito),
     };
     if (value.qrCode) {
       request.qrCode = value.qrCode;

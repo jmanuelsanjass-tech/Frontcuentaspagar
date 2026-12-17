@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-contabilidad',
-  standalone: true,
   imports: [RouterLink],
   template: `
     <main class="dashboard">
@@ -20,7 +19,7 @@ import { RouterLink } from '@angular/router';
 
         <a
           class="module-card"
-          [routerLink]="['/cuentas-por-cobrar']">
+          [routerLink]="['/contabilidad/cuentas-por-cobrar']">
 
           <span class="module-icon receivable-icon">CC</span>
 
@@ -40,7 +39,7 @@ import { RouterLink } from '@angular/router';
 
         <a
           class="module-card"
-          [routerLink]="['/cuentas-por-pagar']">
+          [routerLink]="['/contabilidad/cuentas-por-pagar']">
 
           <span class="module-icon payable-icon">CP</span>
 
@@ -56,6 +55,73 @@ import { RouterLink } from '@angular/router';
             Abrir →
           </span>
 
+        </a>
+
+        <a
+          class="module-card"
+          [routerLink]="['/contabilidad/ordenes-compra']">
+
+          <span class="module-icon purchase-order-icon">OC</span>
+
+          <span class="module-title">
+            Órdenes de compra
+          </span>
+
+          <span class="module-description">
+            Registra compromisos de compra y controla aprobaciones.
+          </span>
+
+          <span class="module-action">
+            Abrir →
+          </span>
+
+        </a>
+
+        <a
+          class="module-card"
+          [routerLink]="['/contabilidad/facturas-proveedor']">
+
+          <span class="module-icon invoice-icon">FP</span>
+
+          <span class="module-title">
+            Facturas de proveedor
+          </span>
+
+          <span class="module-description">
+            Registra facturas, vencimientos y conciliación de proveedores.
+          </span>
+
+          <span class="module-action">
+            Abrir →
+          </span>
+
+        </a>
+
+        <a
+          class="module-card"
+          [routerLink]="['/contabilidad/recepciones-mercancia']">
+          <span class="module-icon receipt-icon">RM</span>
+          <span class="module-title">Recepciones de mercancía</span>
+          <span class="module-description">Confirma bienes recibidos y vincúlalos con órdenes de compra.</span>
+          <span class="module-action">Abrir →</span>
+        </a>
+
+        <a
+          class="module-card"
+          [routerLink]="['/contabilidad/pagos']">
+          <span class="module-icon payment-icon">PG</span>
+          <span class="module-title">Pagos a proveedores</span>
+          <span class="module-description">Autoriza, ejecuta y confirma pagos con segregación de funciones.</span>
+          <span class="module-action">Abrir →</span>
+        </a>
+
+        <a
+          class="module-card"
+          [routerLink]="['/contabilidad/politicas-aprobacion']">
+          <span class="module-icon payment-icon">PA</span>
+          <span class="module-title">Politicas Aprobación</span>
+          <span class="module-description">Autoriza, ejecuta y confirma pagos con segregación de funciones.</span>
+          <span class="module-action">Abrir →</span>
         </a>
 
       </section>
@@ -79,7 +145,7 @@ import { RouterLink } from '@angular/router';
 
     .module-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 20px;
     }
 
@@ -111,6 +177,26 @@ import { RouterLink } from '@angular/router';
     .payable-icon {
       color: #991b1b;
       background: #fee2e2;
+    }
+
+    .invoice-icon {
+      color: #1e40af;
+      background: #e0f2fe;
+    }
+
+    .purchase-order-icon {
+      color: #7e22ce;
+      background: #f3e8ff;
+    }
+
+    .receipt-icon {
+      color: #9a6e38;
+      background: #fef3c7;
+    }
+
+    .payment-icon {
+      color: #1e3a8a;
+      background: #e0f2fe;
     }
 
     .module-title {

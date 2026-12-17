@@ -91,6 +91,17 @@ La pantalla `/ventas` consume `GET /api/ventas`, `GET /api/ventas/{id}`, `POST /
 
 El formulario envía únicamente `clienteId`, `descuento`, `iva`, `estado` y `detalles` con `codigoBarras`, `cantidad` y `precioUnitario`. El subtotal estimado suma cantidad por precio unitario y el total estimado es subtotal menos descuento más IVA; el servidor calcula y persiste los importes definitivos. No se envían IDs de venta o detalle, subtotal, total ni campos de auditoría.
 
+## Alertas de stock
+
+La aplicación recibe alertas en tiempo real desde `/ws-native` y se suscribe al tópico `/topic/stock-alerts`. `src/app/services/stock-alert.service.ts` establece la conexión únicamente para usuarios autenticados con los roles `ADMIN`, `INVENTARIOS` o sus variantes `ROLE_ADMIN` y `ROLE_INVENTARIOS`.
+
+- Se muestra una advertencia de stock bajo cuando `stock_actual` es mayor que `0` y menor o igual que `stock_min`.
+- Se muestra una alerta crítica cuando `stock_actual` es menor o igual que `0`.
+- Las notificaciones se reciben mediante WebSocket STOMP y muestran el nombre, código, stock actual y stock mínimo enviados por el backend.
+- Si el WebSocket o el servidor STOMP presenta un error, la conexión se registra en la consola del navegador y puede reconectarse automáticamente cada 5 segundos.
+
+La URL WebSocket se deriva de `environment.apiUrl`: en desarrollo usa el backend local configurado por el proxy y en producción usa el dominio HTTPS configurado en `environment.production.ts`. Antes de desplegar las alertas, el backend debe tener habilitado el listener de PostgreSQL y el script `create_stock_alert_trigger.sql` debe haberse ejecutado en la base de datos.
+
 ## Pantalla de cuentas por cobrar
 
 El menú principal incluye `/cuentas-por-cobrar`, con secciones para cuentas y su historia. La pantalla consume el CRUD de `/api/cuentas-por-cobrar` y `/api/cuentas-por-cobrar-historia`, incluyendo consultas individuales, edición y eliminación. La cuenta requiere cliente, venta y fechas; el backend verifica que la venta pertenezca al cliente. Los importes y días vencidos vacíos se envían como cero; los estatus aceptados son `Pendiente`, `Pagado` y `Cancelado`.

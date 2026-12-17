@@ -5,39 +5,56 @@ import { environment } from '../../environments/environment';
 
 export interface ProductoResponse {
   idProducto: number;
+  codigoProducto: string;
   codigoBarras: string;
   nombre: string;
-  descripcion: string;
-  categoria: string;
+  descripcion: string | null;
+  peso: number | null;
   precio: number;
   stock: number;
+  stockMin: number;
+  costoUnitario: number;
+  unidadMedida: string;
+  idProductoVariant: number | null;
   estado: string | null;
-
+  activo: boolean;
+  fechaRegistro: string | null;
+  creadoEn: string;
+  actualizadoEn: string;
+  fechaAuditoria: string | null;
+  usuarioAuditoria: string | null;
+  qrCode: string | null;
   idProveedor: number | null;
+  proveedor?: { idProveedor: number; nombre: string } | null;
   nombreProveedor?: string;
 }
 
 export interface ProductoRequest {
+  codigoProducto: string;
   codigoBarras: string;
   nombre: string;
-  descripcion: string;
-  categoria: string;
+  descripcion: string | null;
+  peso: number | null;
   precio: number;
   stock: number;
+  stockMin: number;
+  costoUnitario: number;
+  unidadMedida: string;
   estado: string;
-
-  idProveedor: number;
+  activo: boolean;
+  idProveedor: number | null;
+  idProductoVariant: number | null;
 }
 
 @Injectable({
   providedIn: 'root'
 })
-export class ProductoService {
+export class InventarioProductoService {
 
   private readonly http = inject(HttpClient);
 
   private readonly apiUrl =
-    `${environment.apiUrl}/api/productos`;
+    `${environment.apiUrl}/api/inventarios`;
 
   listar(): Observable<ProductoResponse[]> {
     return this.http.get<ProductoResponse[]>(
@@ -63,9 +80,11 @@ export class ProductoService {
   ): Observable<ProductoResponse> {
 
     return this.http.put<ProductoResponse>(
-      `${this.apiUrl}/id/${id}`,
+      `${this.apiUrl}/${id}`,
       producto,
       { withCredentials: true }
     );
   }
 }
+
+export { InventarioProductoService as ProductoService };

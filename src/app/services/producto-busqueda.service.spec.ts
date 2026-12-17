@@ -53,6 +53,7 @@ describe('ProductoBusquedaService', () => {
     ).flush([
       {
         idProducto: 1,
+        codigoProducto: 'ARROZ-001',
         codigoBarras: '7501234567890',
         nombre: 'Arroz',
         descripcion: null,
@@ -66,6 +67,7 @@ describe('ProductoBusquedaService', () => {
     expect(response).toEqual([
       {
         idProducto: 1,
+        codigoProducto: 'ARROZ-001',
         codigoBarras: '7501234567890',
         nombre: 'Arroz',
         descripcion: null,

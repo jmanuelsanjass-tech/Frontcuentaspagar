@@ -4,10 +4,11 @@ export type NavigationItemId =
   | 'sales'
   | 'products'
   | 'customers'
+  | 'cajas'
   | 'accounting'
-  | 'receivables'
-  | 'payables'
-  | 'users';
+  | 'users'
+  | 'companies'
+  | 'politicas'; // <-- ¡Con la barra vertical!
 
 export interface NavigationItem {
   id: NavigationItemId;
@@ -29,6 +30,8 @@ const moduleRoles: Record<
 
   sales: ['ADMIN', 'VENTAS'],
 
+  cajas: ['ADMIN', 'VENTAS'],
+
   products: ['ADMIN', 'INVENTARIOS'],
 
   customers: ['ADMIN', 'VENTAS'],
@@ -42,23 +45,15 @@ const moduleRoles: Record<
     'RECEPCION'
   ],
 
-  receivables: [
-    'ADMIN',
-    'VENTAS',
-    'CONTABILIDAD'
-  ],
+  users: ['ADMIN'],
 
-  payables: [
-    'ADMIN',
-    'COMPRAS',
-    'RECEPCION',
-    'CONTABILIDAD',
-    'TESORERIA',
-    'AUDITOR',
-    'INVENTARIOS'
-  ],
+  companies: ['ADMIN'],
 
-  users: ['ADMIN']
+  // ¡AGREGA ESTO!
+  politicas: ['ADMIN'] 
+
+
+  
 };
 export const navigationItems: readonly NavigationItem[] = [
   {
@@ -71,6 +66,26 @@ export const navigationItems: readonly NavigationItem[] = [
     icon: 'IN',
     iconClass: 'module-icon',
   },
+    {
+    id: 'sales',
+    label: 'Ventas',
+    path: '/ventas',
+    title: 'Ventas',
+    description: 'Registra productos, pagos y ventas.',
+    action: 'Ir a ventas',
+    icon: 'VE',
+    iconClass: 'module-icon sales-icon',
+  },
+  {
+    id: 'cajas',
+    label: 'Corte de caja',
+    path: '/cajas',
+    title: 'Corte de caja',
+    description: 'Administra cajas, fondos fijos y límites de efectivo.',
+    action: 'Administrar cajas',
+    icon: 'CJ',
+    iconClass: 'module-icon sales-icon',
+  },
   {
     id: 'suppliers',
     label: 'Proveedores',
@@ -81,16 +96,7 @@ export const navigationItems: readonly NavigationItem[] = [
     icon: 'PR',
     iconClass: 'module-icon suppliers-icon',
   },
-  {
-    id: 'sales',
-    label: 'Ventas',
-    path: '/ventas',
-    title: 'Ventas',
-    description: 'Registra productos, pagos y ventas.',
-    action: 'Ir a ventas',
-    icon: 'VE',
-    iconClass: 'module-icon sales-icon',
-  },
+
   {
     id: 'products',
     label: 'Inventario',
@@ -111,27 +117,6 @@ export const navigationItems: readonly NavigationItem[] = [
     icon: 'CL',
     iconClass: 'module-icon customers-icon',
   },
-// {
-
-//   id: 'receivables',
-//   label: 'Cuenta por Cobrar',
-//   path: '/cuentas-por-cobrar',
-//   title: 'Cuenta por Cobrar',
-//   description: 'Administra cuentas, saldos y movimientos de cobranza.',
-//   action: 'Ir a Cuenta por Cobrar',
-//   icon: 'CC',
-//   iconClass: 'module-icon receivable-icon',
-// },
-// {
-//   id: 'payables',
-//   label: 'Cuentas por pagar',
-//   path: '/cuentas-por-pagar',
-//   title: 'Cuentas por pagar',
-//   description: 'Consulta compras, recepciones, facturas, pagos y auditoría.',
-//   action: 'Ir a Cuentas por pagar',
-//   icon: 'CP',
-//   iconClass: 'module-icon receivable-icon',
-// },
   {
     id: 'accounting',
     label: 'Contabilidad',
@@ -153,6 +138,18 @@ export const navigationItems: readonly NavigationItem[] = [
     icon: 'US',
     iconClass: 'module-icon users-icon',
   },
+  {
+    id: 'companies',
+    label: 'Empresas',
+    path: '/empresas',
+    title: 'Empresas',
+    description: 'Administra las entidades fiscales y organizaciones del sistema.',
+    action: 'Administrar empresas',
+    icon: 'EM',
+    iconClass: 'module-icon companies-icon',
+  },
+
+
 ];
 
 export function getVisibleNavigationItems(

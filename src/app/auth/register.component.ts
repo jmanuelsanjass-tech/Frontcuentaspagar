@@ -66,7 +66,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
       <section class="register-card" aria-labelledby="register-title">
         <div class="register-card-header">
           <a class="brand" routerLink="/" aria-label="Volver al menú principal">
-            <span class="brand-mark" aria-hidden="true">ERP</span>
+            <span class="brand-mark" aria-hidden="true">POS</span>
             <span>Zapaterías León</span>
           </a>
           <img
@@ -74,7 +74,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
             ngSrc="assets/menu.png"
             width="212"
             height="200"
-            alt="Menú ERP"
+            alt="Menú POS"
             priority
           />
         </div>

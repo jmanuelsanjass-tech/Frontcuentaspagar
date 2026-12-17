@@ -27,7 +27,7 @@ type Eliminable = { seccion: Seccion; id: number } | null;
           <h1>Cuentas por Cobrar</h1>
           <p class="description">Administra saldos pendientes y los movimientos asociados.</p>
         </div>
-        <a routerLink="/" class="back-link">Volver al menú</a>
+        <a routerLink="/contabilidad" class="back-link">Volver a contabilidad</a>
       </header>
 
       <nav class="tabs" aria-label="Secciones de cuentas por cobrar">

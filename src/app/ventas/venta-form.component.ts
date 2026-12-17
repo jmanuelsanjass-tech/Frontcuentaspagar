@@ -4,7 +4,7 @@ import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angu
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
-import { Venta, VentaDetalle, VentaDetalleRequest, VentaRequest } from '../models/venta.model';
+import { MetodoPagoVenta, Venta, VentaDetalle, VentaDetalleRequest, VentaRequest } from '../models/venta.model';
 import { ProductoBusqueda, ProductoBusquedaService } from '../services/producto-busqueda.service';
 import { VentaService } from '../services/venta.service';
 import { Banco } from '../models/banco.model';
@@ -79,7 +79,7 @@ interface LineaVentaEditor extends VentaDetalleRequest {
               </div>
               <div class="field">
                 <label for="precioUnitario">Precio unitario <span aria-hidden="true">*</span></label>
-                <input id="precioUnitario" type="number" min="0" step="0.01" formControlName="precioUnitario" required />
+                <input id="precioUnitario" type="number" min="0" step="0.01" formControlName="precioUnitario" required readonly />
               </div>
             </div>
 
@@ -96,7 +96,7 @@ interface LineaVentaEditor extends VentaDetalleRequest {
             <div class="table-wrap">
               <table>
                 <thead>
-                  <tr><th>Código</th><th>Producto</th><th>Cantidad</th><th>Precio</th><th>Importe</th><th>Acciones</th></tr>
+                  <tr><th>Código</th><th>Producto</th><th>Cantidad</th><th>Precio (IVA incl.)</th><th>Importe</th><th>Acciones</th></tr>
                 </thead>
                 <tbody>
                   @for (linea of lineas(); track $index) {
@@ -104,8 +104,8 @@ interface LineaVentaEditor extends VentaDetalleRequest {
                       <td>{{ linea.codigoBarras }}</td>
                       <td>{{ linea.nombreProducto }}</td>
                       <td class="numeric">{{ linea.cantidad }}</td>
-                      <td class="numeric">{{ formatoMoneda(linea.precioUnitario) }}</td>
-                      <td class="numeric">{{ formatoMoneda(importeLinea(linea)) }}</td>
+                      <td class="numeric">{{ formatoMoneda(precioConIva(linea.precioUnitario)) }}</td>
+                      <td class="numeric">{{ formatoMoneda(importeLineaConIva(linea)) }}</td>
                       <td><button type="button" class="remove-button" (click)="quitarProducto($index)">Quitar</button></td>
                     </tr>
                   } @empty {
@@ -174,9 +174,7 @@ interface LineaVentaEditor extends VentaDetalleRequest {
                 <label for="tipoMoneda">Método de Pago <span aria-hidden="true">*</span></label>
                 <select id="tipoMoneda" formControlName="tipoMoneda" required>
                   <option value="Pesos">Efectivo (Pesos)</option>
-                  <option value="Transferencia">Transferencia</option>
-                  <option value="Tarjeta Debito">Tarjeta de Débito</option>
-                  <option value="Tarjeta Credito">Tarjeta de Crédito</option>
+                  <option value="Tarjeta de Credito">Tarjeta de Crédito</option>
                 </select>
               </div>
               @if (!esEfectivo()) {
@@ -195,7 +193,7 @@ interface LineaVentaEditor extends VentaDetalleRequest {
                 <label for="subtotal">Sub Total</label>
                 <input
                   id="subtotal"
-                  [value]="subtotal()"
+                  [value]="subtotalConIva()"
                   readonly />
               </div>
                           
@@ -313,9 +311,14 @@ interface LineaVentaEditor extends VentaDetalleRequest {
           <p>{{ form.controls.bancoCorto.value || 'N/A' }}</p>
         </div>
 
-        <div>
+        <!-- <div>
           <label>Cambio</label>
           <p>{{ formatoMoneda(montoSobrante()) }}</p>
+        </div> -->
+
+        <div class="card-total total-final">
+          <span>Cambior</span>
+          <strong>{{ formatoMoneda(montoSobrante()) }}</strong>
         </div>
 
       </div>
@@ -328,7 +331,7 @@ interface LineaVentaEditor extends VentaDetalleRequest {
             <tr>
               <th>Producto</th>
               <th>Cantidad</th>
-              <th>Precio</th>
+              <th>Precio (IVA incl.)</th>
               <th>Importe</th>
             </tr>
           </thead>
@@ -344,11 +347,11 @@ interface LineaVentaEditor extends VentaDetalleRequest {
                 <td>{{ linea.cantidad }}</td>
 
                 <td>
-                  {{ formatoMoneda(linea.precioUnitario) }}
+                  {{ formatoMoneda(precioConIva(linea.precioUnitario)) }}
                 </td>
 
                 <td>
-                  {{ formatoMoneda(importeLinea(linea)) }}
+                  {{ formatoMoneda(importeLineaConIva(linea)) }}
                 </td>
 
               </tr>
@@ -412,7 +415,7 @@ interface LineaVentaEditor extends VentaDetalleRequest {
     .header-tools { display: grid; justify-items: end; gap: 12px; }
     .eyebrow, .section-kicker { margin: 0 0 6px; color: #1d4ed8; font-size: 12px; font-weight: 700; text-transform: uppercase; }
     h1 { margin: 0; font-size: clamp(28px, 4vw, 36px); font-weight: 650; }
-    h2 { margin: 0; color: #123b8a; font-size: 21px; font-weight: 650; }
+    h2 { margin: 0; color: #2f497c; font-size: 21px; font-weight: 650; }
     .page-description, .field-hint { color: #52637a; font-size: 14px; }
     .page-description { margin: 10px 0 0; }
     .field-hint { margin: 14px 0 0; }
@@ -597,13 +600,14 @@ export class VentaFormComponent implements OnInit {
   readonly busquedaCliente = new FormControl('', { nonNullable: true });
   readonly sugerenciasCliente = signal<Cliente[]>([]);
   readonly sugerenciasClienteAbiertas = signal(false);
+  private readonly clienteGenerico = signal<Cliente | null>(null);
 
   readonly form = this.formBuilder.nonNullable.group({
     clienteId: [0, [Validators.required, Validators.min(1)]],
     estado: ['completada', [Validators.required]],
     descuento: [0, [Validators.required, Validators.min(0)]],
     iva: [0, [Validators.required, Validators.min(0)]],
-    tipoMoneda: ['Pesos', [Validators.required]],
+    tipoMoneda: ['Pesos' as MetodoPagoVenta, [Validators.required]],
     bancoCorto: [''],
     montoRecibido: [0, [Validators.required, Validators.min(0)]],
   });
@@ -628,12 +632,23 @@ readonly subtotal = computed(() =>
   )
 );
 
+readonly importeTotalConIva = computed(() =>
+  this.lineas().reduce(
+    (suma, linea) => suma + this.importeLineaConIva(linea),
+    0
+  )
+);
+
 readonly ivaCalculado = computed(() =>
-  this.redondear(this.subtotal() * 0.16)
+  this.redondear(this.importeTotalConIva() * 0.16)
+);
+
+readonly subtotalConIva = computed(() =>
+  this.redondearArriba(this.subtotal() + this.ivaCalculado())
 );
 
 readonly totalVenta = computed(() =>
-  this.redondear(
+  this.redondearArriba(
     this.subtotal()
     - Number(this.descuentoVenta())
     + this.ivaCalculado()
@@ -668,8 +683,7 @@ constructor() {
 
   // Sincroniza IVA automáticamente al 16%
   effect(() => {
-    const subtotal = this.subtotal();
-    const ivaCalculado = this.redondear(subtotal * 0.16);
+    const ivaCalculado = this.ivaCalculado();
 
     this.form.controls.iva.setValue(
       ivaCalculado,
@@ -701,17 +715,7 @@ constructor() {
 
     } else {
 
-      // En efectivo nunca permitir un monto menor al total
-      const recibido = Number(
-        this.form.controls.montoRecibido.value || 0
-      );
-
-      if (recibido < total) {
-        this.form.controls.montoRecibido.setValue(
-          total,
-          { emitEvent: false }
-        );
-      }
+      this.form.controls.montoRecibido.setValue(0);
 
       bancoControl.setValue('', { emitEvent: false });
       bancoControl.clearValidators();
@@ -728,6 +732,7 @@ constructor() {
   ngOnInit(): void {
     this.cargarVentas();
     this.cargarBancos();
+    this.cargarClienteGenerico();
     this.configurarBusquedaProducto();
     this.configurarBusquedaCliente();
 
@@ -871,11 +876,37 @@ constructor() {
     });
   }
 
+  private cargarClienteGenerico(): void {
+    this.clienteService.buscar('GEN').subscribe({
+      next: (clientes) => {
+        const generico = clientes.find((cliente) =>
+          cliente.nombre
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toUpperCase()
+            .includes('GENERICO')
+        );
+
+        if (!generico) {
+          this.errorFormulario.set('No se encontró el cliente GENERICO.');
+          return;
+        }
+
+        this.clienteGenerico.set(generico);
+        if (this.form.controls.clienteId.value === 0 && !this.busquedaCliente.value.trim()) {
+          this.seleccionarCliente(generico);
+        }
+      },
+      error: () => this.errorFormulario.set('No se pudo cargar el cliente GENERICO.'),
+    });
+  }
+
   seleccionarCliente(cliente: Cliente): void {
     this.form.controls.clienteId.setValue(cliente.idCliente);
     this.busquedaCliente.setValue(cliente.nombre, { emitEvent: false });
     this.sugerenciasClienteAbiertas.set(false);
     this.sugerenciasCliente.set([]);
+    this.errorFormulario.set('');
   }
 
 abrirConfirmacion(): void {
@@ -1020,7 +1051,8 @@ const request: VentaRequest = {
       codigoBarras: codigoBarras.value.trim(),
       nombreProducto: producto.nombre,
       cantidad: Number(cantidad.value),
-      precioUnitario: Number(precioUnitario.value)
+      precioUnitario: Number(producto.precio),
+      descuento: 0,
     }
   ]);
     this.detalleForm.reset({ codigoBarras: '', cantidad: 1, precioUnitario: 0 });
@@ -1030,16 +1062,22 @@ const request: VentaRequest = {
 
   quitarProducto(i: number) { this.lineas.update((l) => l.filter((_, idx) => idx !== i)); }
   importeLinea(l: LineaVentaEditor): number { return this.redondear(l.cantidad * l.precioUnitario); }
+  importeLineaConIva(l: LineaVentaEditor): number {
+    return this.redondearArriba(this.precioConIva(l.precioUnitario) * l.cantidad);
+  }
+  precioConIva(precio: number): number { return this.redondearArriba(precio * 1.16); }
   formatoMoneda(v: number): string { return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(v); }
   private redondear(v: number): number { return Math.round((v + Number.EPSILON) * 100) / 100; }
+  private redondearArriba(v: number): number { return Math.ceil(this.redondear(v)); }
 
   nuevaVenta() { this.resetEditor(); this.editorAbierto.set(true); }
   cancelarEdicion() { this.resetEditor(); }
   
   private resetEditor() {
     this.editandoId.set(null);
-    this.form.reset({ clienteId: 0, estado: 'completada', descuento: 0, iva: 0, tipoMoneda: 'Pesos', bancoCorto: '', montoRecibido: 0 });
-    this.busquedaCliente.setValue('');
+    const generico = this.clienteGenerico();
+    this.form.reset({ clienteId: generico?.idCliente ?? 0, estado: 'completada', descuento: 0, iva: 0, tipoMoneda: 'Pesos', bancoCorto: '', montoRecibido: 0 });
+    this.busquedaCliente.setValue(generico?.nombre ?? '', { emitEvent: false });
     this.sugerenciasCliente.set([]);
     this.lineas.set([]);
     this.editorAbierto.set(false);
