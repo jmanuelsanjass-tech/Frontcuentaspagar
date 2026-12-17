@@ -1,14 +1,10 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-<<<<<<< HEAD
 import {
   InventarioProductoService,
   ProductoResponse,
 } from './services/producto.service';
-=======
-import { ProductoService, ProductoResponse } from './services/producto.service';
->>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
 import { ProductoVarianteService } from './services/producto-variante.service';
 import {
   AtributoProducto,
@@ -226,11 +222,7 @@ type SeccionInventario = 'variantes' | 'atributos' | 'asignaciones';
 })
 export class ProductosVariantesComponent implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
-<<<<<<< HEAD
   private readonly inventarioProductoService = inject(InventarioProductoService);
-=======
-  private readonly productoService = inject(ProductoService);
->>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
   private readonly variantesService = inject(ProductoVarianteService);
 
   readonly productos = signal<ProductoResponse[]>([]);
@@ -280,11 +272,7 @@ export class ProductosVariantesComponent implements OnInit {
   });
 
   ngOnInit(): void {
-<<<<<<< HEAD
     this.inventarioProductoService.listar().subscribe({
-=======
-    this.productoService.listar().subscribe({
->>>>>>> f2147f8e677cc8c4e622967e2e16f1f3fbd34c8a
       next: (productos) => {
         this.productos.set(productos);
         if (productos.length) {
