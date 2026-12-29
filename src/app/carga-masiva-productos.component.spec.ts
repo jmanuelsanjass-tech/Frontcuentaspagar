@@ -4,38 +4,30 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { CargaMasivaProductosComponent } from './carga-masiva-productos.component';
-import { Universo } from './models/universo.model';
-import { UniversoService } from './services/universo.service';
+import { ProductoImportRequest, ProductoService } from './services/producto.service';
 
 describe('CargaMasivaProductosComponent', () => {
-  const universo = {
-    id: 1,
-    numero1: 42,
-    numero2: 43,
-    numero3: 44,
-    numero4: 45,
-    numero5: 46,
-    numero6: 47,
-    indicador: true,
-    fecha: '09/12/2026',
-    cantidad: 7,
-  } satisfies Universo;
-  const actualizarPorNumeros = vi.fn(() => of(universo));
+  const crearMasivo = vi.fn(
+    (_request: ProductoImportRequest) => of(void 0),
+  );
 
   beforeEach(async () => {
+    vi.clearAllMocks();
+    crearMasivo.mockReturnValue(of(void 0));
+
     await TestBed.configureTestingModule({
       imports: [CargaMasivaProductosComponent],
       providers: [
         provideRouter([]),
         {
-          provide: UniversoService,
-          useValue: { actualizarPorNumeros },
+          provide: ProductoService,
+          useValue: { crearMasivo },
         },
       ],
     }).compileComponents();
   });
 
-  it('muestra el nombre del archivo CSV seleccionado', () => {
+  it('muestra el nombre del archivo seleccionado', async () => {
     const fixture = TestBed.createComponent(CargaMasivaProductosComponent);
     fixture.detectChanges();
     const input = fixture.nativeElement.querySelector(
@@ -43,16 +35,24 @@ describe('CargaMasivaProductosComponent', () => {
     ) as HTMLInputElement;
     Object.defineProperty(input, 'files', {
       configurable: true,
-      value: [new File(['codigo,nombre'], 'productos.csv', { type: 'text/csv' })],
+      value: [
+        new File(
+          [csvHeader],
+          'productos.csv',
+          { type: 'text/csv' },
+        ),
+      ],
     });
 
     input.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('productos.csv');
+    expect(fixture.nativeElement.textContent).toContain('no contiene filas');
   });
 
-  it('rechaza archivos que no tienen extensión CSV', () => {
+  it('rechaza archivos que no tienen extensión CSV ni TXT', () => {
     const fixture = TestBed.createComponent(CargaMasivaProductosComponent);
     fixture.detectChanges();
     const input = fixture.nativeElement.querySelector(
@@ -67,10 +67,10 @@ describe('CargaMasivaProductosComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent)
-      .toContain('Selecciona un archivo con extensión .csv.');
+      .toContain('Selecciona un archivo con extensión .csv o .txt.');
   });
 
-  it('rechaza fechas que no existen o no usan dd/MM/yyyy', async () => {
+  it('rechaza un layout sin las columnas de inventario requeridas', async () => {
     const fixture = TestBed.createComponent(CargaMasivaProductosComponent);
     fixture.detectChanges();
     const input = fixture.nativeElement.querySelector(
@@ -81,10 +81,9 @@ describe('CargaMasivaProductosComponent', () => {
       value: [
         new File(
           [
-            'NPRODUCTO,CONCURSO,R1,R2,R3,R4,R5,R6,R7,BOLSA,FECHA\n' +
-              '1001,250,42,43,44,45,46,47,48,7,31/02/2026',
+            'codigo_barras,descripcion,stock,costo_unitario,precio,stock_min,usuario_auditoria,fecha_auditoria',
           ],
-          'actualizacion.csv',
+          'inventario.csv',
           { type: 'text/csv' },
         ),
       ],
@@ -95,10 +94,10 @@ describe('CargaMasivaProductosComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent)
-      .toContain('La FECHA de la fila 2 debe ser una fecha válida en formato dd/MM/yyyy.');
+      .toContain('Utilida');
   });
 
-  it('envía las filas del CSV al servicio de actualización', async () => {
+  it('inserta los campos del layout y deja la auditoría al servidor', async () => {
     const fixture = TestBed.createComponent(CargaMasivaProductosComponent);
     fixture.detectChanges();
     const input = fixture.nativeElement.querySelector(
@@ -109,10 +108,10 @@ describe('CargaMasivaProductosComponent', () => {
       value: [
         new File(
           [
-            'NPRODUCTO,CONCURSO,R1,R2,R3,R4,R5,R6,R7,BOLSA,FECHA\n' +
-              '1001,250,42,43,44,45,46,47,48,7,09/12/2026',
+            `${csvHeader}\n` +
+              '7501234567890,"Nueva, descripción",7,5.25,24.50,3,otro,2026-12-28,-1.25',
           ],
-          'actualizacion.csv',
+          'inventario.csv',
           { type: 'text/csv' },
         ),
       ],
@@ -122,25 +121,89 @@ describe('CargaMasivaProductosComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const button = fixture.nativeElement.querySelector(
-      '.process-button',
-    ) as HTMLButtonElement;
-    button.click();
+    (fixture.nativeElement.querySelector('.process-button') as HTMLButtonElement).click();
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(actualizarPorNumeros).toHaveBeenCalledWith({
-      R1: 42,
-      R2: 43,
-      R3: 44,
-      R4: 45,
-      R5: 46,
-      R6: 47,
-      FECHA: '09/12/2026',
-      BOLSE: 7,
+    expect(crearMasivo).toHaveBeenCalledWith({
+      codigoBarras: '7501234567890',
+      descripcion: 'Nueva, descripción',
+      stock: 7,
+      costoUnitario: 5.25,
+      precio: 24.5,
+      stockMin: 3,
+      Utilida: -1.25,
     });
+    expect(crearMasivo.mock.calls[0][0]).not.toHaveProperty('usuarioAuditoria');
+    expect(crearMasivo.mock.calls[0][0]).not.toHaveProperty('fechaAuditoria');
     expect(fixture.nativeElement.textContent).toContain(
-      '1 de 1 registros actualizados',
+      '1 de 1 productos insertados',
     );
   });
+
+  it('acepta archivos TXT delimitados por tabuladores', async () => {
+    const fixture = TestBed.createComponent(CargaMasivaProductosComponent);
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const header = csvHeader.replaceAll(',', '\t');
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      value: [
+        new File(
+          [`${header}\n7501234567890\tDescripción\t4\t2.5\t10\t1\t\t\t-0.50`],
+          'inventario.txt',
+          { type: 'text/plain' },
+        ),
+      ],
+    });
+
+    input.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.process-button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(crearMasivo).toHaveBeenCalledWith({
+      codigoBarras: '7501234567890',
+      descripcion: 'Descripción',
+      stock: 4,
+      costoUnitario: 2.5,
+      precio: 10,
+      stockMin: 1,
+      Utilida: -0.5,
+    });
+    expect(fixture.nativeElement.textContent).toContain('1 de 1 productos insertados');
+  });
+
+  it('rechaza stocks negativos antes de enviarlos al servidor', async () => {
+    const fixture = TestBed.createComponent(CargaMasivaProductosComponent);
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      value: [
+        new File(
+          [`${csvHeader}\n7500000000000,Descripción,-1,5,24,3,usuario,2026-12-28,1.25`],
+          'inventario.csv',
+          { type: 'text/csv' },
+        ),
+      ],
+    });
+
+    input.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(crearMasivo).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent)
+      .toContain('stock y stock_min en la fila 2 no pueden ser negativos.');
+  });
 });
+
+const csvHeader =
+  'codigo_barras,descripcion,stock,costo_unitario,precio,stock_min,usuario_auditoria,fecha_auditoria,Utilida';

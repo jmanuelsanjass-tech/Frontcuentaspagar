@@ -2,23 +2,28 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { UniversoActualizarRequest } from './models/universo.model';
-import { UniversoService } from './services/universo.service';
+import { ProductoImportRequest, ProductoService } from './services/producto.service';
 
-interface RegistroUniversoCsv {
+interface RegistroProductoCsv {
   linea: number;
-  request: UniversoActualizarRequest;
+  codigoBarras: string;
+  descripcion: string | null;
+  stock: number;
+  costoUnitario: number;
+  precio: number;
+  stockMin: number;
+  utilida: number;
 }
 
 interface ErrorImportacion {
   linea: number;
-  r1: number;
+  codigoBarras: string;
   mensaje: string;
 }
 
 interface ResultadoImportacion {
   total: number;
-  actualizados: number;
+  insertados: number;
   errores: ErrorImportacion[];
 }
 
@@ -32,25 +37,27 @@ interface ResultadoImportacion {
 
       <section class="upload-card" aria-labelledby="upload-title">
         <div>
-          <h2 id="upload-title">Seleccionar archivo CSV</h2>
+          <h2 id="upload-title">Seleccionar archivo CSV o TXT</h2>
           <p>
-            El archivo debe incluir NPRODUCTO, CONCURSO, R1–R7, BOLSA y FECHA.
-            Cada fila actualiza el registro de Universo correspondiente.
+            El archivo debe incluir codigo_barras, descripcion, stock, costo_unitario,
+            precio, stock_min, usuario_auditoria, fecha_auditoria y Utilida.
+            Cada fila crea un producto nuevo; id_producto lo genera la base de datos.
           </p>
         </div>
 
         <div class="field">
-          <label for="archivoProductos">Archivo CSV</label>
+          <label for="archivoProductos">Archivo CSV o TXT</label>
           <input
             id="archivoProductos"
             type="file"
-            accept=".csv,text/csv"
+            accept=".csv,.txt,text/csv,text/plain"
             aria-describedby="csv-help"
             [disabled]="procesando()"
             (change)="seleccionarArchivo($event)"
           />
           <p id="csv-help" class="help-text">
-            Se usan R1–R6, BOLSA y FECHA (dd/MM/yyyy); R7 y las otras columnas se ignoran.
+            Los valores de las columnas de auditoría se aceptan en el archivo, pero los
+            genera o administra el servidor.
           </p>
         </div>
 
@@ -77,20 +84,20 @@ interface ResultadoImportacion {
 
         @if (procesando()) {
           <p role="status">
-            Actualizando fila {{ progreso() }} de {{ registros().length }}…
+            Insertando fila {{ progreso() }} de {{ registros().length }}…
           </p>
         }
 
         @if (resultado(); as resumen) {
           <div class="import-result" role="status">
             <p>
-              Proceso terminado: {{ resumen.actualizados }} de {{ resumen.total }}
-              registros actualizados.
+              Proceso terminado: {{ resumen.insertados }} de {{ resumen.total }}
+              productos insertados.
             </p>
             @if (resumen.errores.length > 0) {
-              <ul class="row-errors" aria-label="Filas que no se pudieron actualizar">
+              <ul class="row-errors" aria-label="Filas que no se pudieron insertar">
                 @for (fallo of resumen.errores; track fallo.linea) {
-                  <li>Fila {{ fallo.linea }} (R1 {{ fallo.r1 }}): {{ fallo.mensaje }}</li>
+                  <li>Fila {{ fallo.linea }} ({{ fallo.codigoBarras }}): {{ fallo.mensaje }}</li>
                 }
               </ul>
             }
@@ -234,11 +241,11 @@ interface ResultadoImportacion {
 export class CargaMasivaProductosComponent {
   protected readonly archivo = signal<File | null>(null);
   protected readonly error = signal('');
-  protected readonly registros = signal<RegistroUniversoCsv[]>([]);
+  protected readonly registros = signal<RegistroProductoCsv[]>([]);
   protected readonly procesando = signal(false);
   protected readonly progreso = signal(0);
   protected readonly resultado = signal<ResultadoImportacion | null>(null);
-  private readonly universoService = inject(UniversoService);
+  private readonly productoService = inject(ProductoService);
 
   protected async seleccionarArchivo(event: Event): Promise<void> {
     if (!(event.target instanceof HTMLInputElement)) {
@@ -252,9 +259,9 @@ export class CargaMasivaProductosComponent {
     this.resultado.set(null);
     this.progreso.set(0);
 
-    if (archivo && !archivo.name.toLowerCase().endsWith('.csv')) {
+    if (archivo && !/\.(csv|txt)$/i.test(archivo.name)) {
       this.archivo.set(null);
-      this.error.set('Selecciona un archivo con extensión .csv.');
+      this.error.set('Selecciona un archivo con extensión .csv o .txt.');
       input.value = '';
       return;
     }
@@ -288,19 +295,19 @@ export class CargaMasivaProductosComponent {
     this.procesando.set(true);
     this.progreso.set(0);
     this.resultado.set(null);
-    let actualizados = 0;
+    let insertados = 0;
     const errores: ErrorImportacion[] = [];
 
     for (const registro of registros) {
       try {
         await firstValueFrom(
-          this.universoService.actualizarPorNumeros(registro.request),
+          this.productoService.crearMasivo(this.crearSolicitudImportacion(registro)),
         );
-        actualizados += 1;
+        insertados += 1;
       } catch (error) {
         errores.push({
           linea: registro.linea,
-          r1: registro.request.R1,
+          codigoBarras: registro.codigoBarras,
           mensaje: this.mensajeError(error),
         });
       }
@@ -309,13 +316,27 @@ export class CargaMasivaProductosComponent {
 
     this.resultado.set({
       total: registros.length,
-      actualizados,
+      insertados,
       errores,
     });
     this.procesando.set(false);
   }
 
-  private parseCsv(content: string): RegistroUniversoCsv[] {
+  private crearSolicitudImportacion(
+    registro: RegistroProductoCsv,
+  ): ProductoImportRequest {
+    return {
+      codigoBarras: registro.codigoBarras,
+      descripcion: registro.descripcion,
+      stock: registro.stock,
+      stockMin: registro.stockMin,
+      costoUnitario: registro.costoUnitario,
+      precio: registro.precio,
+      Utilida: registro.utilida,
+    };
+  }
+
+  private parseCsv(content: string): RegistroProductoCsv[] {
     const lines = content.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
     const headerIndex = lines.findIndex((line) => line.trim().length > 0);
     if (headerIndex < 0) {
@@ -334,52 +355,100 @@ export class CargaMasivaProductosComponent {
       ',',
     );
     const columnNames = this.parseCsvLine(header, delimiter).map((value) =>
-      value.trim().toUpperCase(),
+      value.trim().toLowerCase(),
     );
-    const numberIndexes = Array.from({ length: 6 }, (_, index) =>
-      columnNames.indexOf(`R${index + 1}`),
-    );
-    const fechaIndex = columnNames.indexOf('FECHA');
-    const bolsaIndex = columnNames.indexOf('BOLSA');
+    const requiredColumns = [
+      'codigo_barras',
+      'descripcion',
+      'stock',
+      'costo_unitario',
+      'precio',
+      'stock_min',
+      'usuario_auditoria',
+      'fecha_auditoria',
+      'Utilida',
+    ];
+    const indexes = {
+      codigoBarras: columnNames.indexOf('codigo_barras'),
+      descripcion: columnNames.indexOf('descripcion'),
+      stock: columnNames.indexOf('stock'),
+      costoUnitario: columnNames.indexOf('costo_unitario'),
+      precio: columnNames.indexOf('precio'),
+      stockMin: columnNames.indexOf('stock_min'),
+      usuarioAuditoria: columnNames.indexOf('usuario_auditoria'),
+      fechaAuditoria: columnNames.indexOf('fecha_auditoria'),
+      utilida: columnNames.indexOf('utilida'),
+    };
+    const columnIndexes = Object.values(indexes);
 
-    if (numberIndexes.some((index) => index < 0) || fechaIndex < 0 || bolsaIndex < 0) {
-      throw new Error('El encabezado debe incluir R1, R2, R3, R4, R5, R6, BOLSA y FECHA.');
+    if (columnIndexes.some((columnIndex) => columnIndex < 0)) {
+      throw new Error(
+        `El encabezado debe incluir: ${requiredColumns.join(', ')}.`,
+      );
     }
 
-    const records: RegistroUniversoCsv[] = [];
+    const records: RegistroProductoCsv[] = [];
+    const maxColumnIndex = Math.max(...columnIndexes);
     for (let index = headerIndex + 1; index < lines.length; index += 1) {
       if (lines[index].trim().length === 0) {
         continue;
       }
 
       const values = this.parseCsvLine(lines[index], delimiter);
-      if (values.length <= Math.max(...numberIndexes, fechaIndex, bolsaIndex)) {
+      if (values.length <= maxColumnIndex) {
         throw new Error(`La fila ${index + 1} no contiene todas las columnas requeridas.`);
       }
 
-      const numeros = numberIndexes.map((columnIndex, numeroIndex) =>
-        this.parseInteger(values[columnIndex], `R${numeroIndex + 1}`, index + 1),
-      );
-      const fecha = values[fechaIndex].trim();
-      const bolsa = this.parseInteger(values[bolsaIndex], 'BOLSA', index + 1);
-
-      const partesFecha = fecha.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-      const fechaIso = partesFecha
-        ? `${partesFecha[3]}-${partesFecha[2]}-${partesFecha[1]}`
-        : '';
-      const fechaDate = new Date(`${fechaIso}T00:00:00Z`);
-      if (
-        !partesFecha ||
-        Number.isNaN(fechaDate.valueOf()) ||
-        fechaDate.toISOString().slice(0, 10) !== fechaIso
-      ) {
-        throw new Error(`La FECHA de la fila ${index + 1} debe ser una fecha válida en formato dd/MM/yyyy.`);
+      const codigoBarras = values[indexes.codigoBarras].trim();
+      if (!codigoBarras || codigoBarras.length > 20) {
+        throw new Error(
+          `codigo_barras en la fila ${index + 1} es obligatorio y admite hasta 20 caracteres.`,
+        );
       }
 
-      const [R1, R2, R3, R4, R5, R6] = numeros;
+      const stock = this.parseInteger(
+        values[indexes.stock],
+        'stock',
+        index + 1,
+      );
+      const stockMin = this.parseInteger(
+        values[indexes.stockMin],
+        'stock_min',
+        index + 1,
+      );
+      if (stock < 0 || stockMin < 0) {
+        throw new Error(`stock y stock_min en la fila ${index + 1} no pueden ser negativos.`);
+      }
+
+      const costoUnitario = this.parseDecimal(
+        values[indexes.costoUnitario],
+        'costo_unitario',
+        index + 1,
+        false,
+      );
+      const precio = this.parseDecimal(
+        values[indexes.precio],
+        'precio',
+        index + 1,
+        true,
+      );
+      const utilida = this.parseDecimal(
+        values[indexes.utilida],
+        'Utilida',
+        index + 1,
+        false,
+        true,
+      );
+
       records.push({
         linea: index + 1,
-        request: { R1, R2, R3, R4, R5, R6, FECHA: fecha, BOLSE: bolsa },
+        codigoBarras,
+        descripcion: values[indexes.descripcion].trim() || null,
+        stock,
+        costoUnitario,
+        precio,
+        stockMin,
+        utilida,
       });
     }
 
@@ -430,10 +499,41 @@ export class CargaMasivaProductosComponent {
     return parsed;
   }
 
+  private parseDecimal(
+    value: string,
+    column: string,
+    line: number,
+    mustBePositive: boolean,
+    allowNegative = false,
+  ): number {
+    const normalized = value.trim().replace(',', '.');
+    const pattern = allowNegative
+      ? /^-?\d+(?:\.\d+)?$/
+      : /^[+]?\d+(?:\.\d+)?$/;
+    if (!pattern.test(normalized)) {
+      throw new Error(`${column} en la fila ${line} debe ser un número decimal válido.`);
+    }
+
+    const parsed = Number(normalized);
+    if (
+      !Number.isFinite(parsed) ||
+      (mustBePositive ? parsed <= 0 : !allowNegative && parsed < 0)
+    ) {
+      throw new Error(
+        `${column} en la fila ${line} debe ser ${mustBePositive ? 'mayor que cero' : 'no negativo'}.`,
+      );
+    }
+
+    return parsed;
+  }
+
   private mensajeError(error: unknown): string {
     if (error instanceof HttpErrorResponse) {
       if (error.status === 404) {
-        return 'No existe en Universo la combinación de números para este R1.';
+        return 'El producto no existe.';
+      }
+      if (error.status === 409) {
+        return 'El producto entra en conflicto con otro registro.';
       }
       if (error.status === 0) {
         return 'No fue posible conectar con el servidor.';

@@ -46,6 +46,16 @@ export interface ProductoRequest {
   idProductoVariant: number | null;
 }
 
+export interface ProductoImportRequest {
+  codigoBarras: string;
+  descripcion: string | null;
+  stock: number;
+  stockMin: number;
+  costoUnitario: number;
+  precio: number;
+  Utilida: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -69,6 +79,14 @@ export class InventarioProductoService {
 
     return this.http.post<ProductoResponse>(
       this.apiUrl,
+      producto,
+      { withCredentials: true }
+    );
+  }
+
+  crearMasivo(producto: ProductoImportRequest): Observable<void> {
+    return this.http.post<void>(
+      `${this.apiUrl}/carga-masiva`,
       producto,
       { withCredentials: true }
     );
